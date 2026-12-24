@@ -373,3 +373,27 @@ async fn a01_sign_in_rules() {
     assert_eq!(reply.status, StatusCode::NO_CONTENT);
     assert_eq!(demo.get("/review/offers", &login).await.status, 401);
 }
+
+#[tokio::test]
+async fn a02_two_reviewers_one_success() {
+    let demo = Demo::new();
+    let (first, second) = (demo.sign_in().await, demo.sign_in().await);
+    let epoch = demo.offers(&first).await["epoch"].clone();
+    let hold = json!({
+        "graph_id": "pharmacy", "stop_id": "T", "expected_epoch": epoch,
+        "expected_revision": 1, "action": "hold", "reason_code": "needs_check"
+    });
+    let approve = approval(&epoch, 1);
+    let (a, b) = tokio::join!(
+        demo.post("/review", &first, &approve),
+        demo.post("/review", &second, &hold)
+    );
+    let mut statuses = [a.status.as_u16(), b.status.as_u16()];
+    statuses.sort();
+    assert_eq!(statuses, [200, 409]);
+    let conflict = if a.status == 409 { a } else { b };
+    assert_eq!(conflict.body["error"]["latest"]["revision"], 2);
+    let record = demo.offers(&first).await;
+    assert_eq!(record["revision"], 2);
+    assert_eq!(record["events"].as_array().unwrap().len(), 1);
+}
