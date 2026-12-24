@@ -1,38 +1,56 @@
-/* From design.md. Marketing sizes are raised to 18px for walker text. */
+/*
+ * The text face draws a slash through every zero, which makes times and
+ * distances look like codes. Digits come from a plain companion instead.
+ */
+@font-face {
+  font-family: "Plain Numbers";
+  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2")
+    format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+30-39;
+}
+
+/* Milestones and park benches: painted green, milestone yellow, white stone. */
 :root {
-  --primary: #0f62fe;
-  --primary-hover: #0050e6;
-  --primary-pressed: #002d9c;
-  --link-hover: #0043ce;
-  --ink: #161616;
-  --ink-muted: #525252;
-  --canvas: #ffffff;
-  --surface-1: #f4f4f4;
-  --surface-2: #e0e0e0;
-  --hairline: #e0e0e0;
-  /* 3:1 on both white and surface-1, for control boundaries. */
-  --control-line: #767676;
-  --inverse: #161616;
-  --inverse-ink: #ffffff;
-  --inverse-muted: #c6c6c6;
-  --success: #24a148;
-  --warning: #f1c21b;
-  --error: #da1e28;
-
-  --font: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --text-sm: 1rem;
-  --text: 1.125rem;
-  --text-subhead: 1.25rem;
-  --text-card: 1.5rem;
-  --text-headline: 2rem;
-  --text-display: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
-
-  --s1: 0.25rem;
-  --s2: 0.5rem;
-  --s3: 0.75rem;
-  --s4: 1rem;
-  --s5: 1.5rem;
-  --s6: 2rem;
-  --s7: 3rem;
-  --s8: 4rem;
+  color-scheme: light;
+  --ink: #17211c;
+  --soft: #46534c;
+  --ground: #ffffff;
+  --bench: #0b4b39;
+  --bench-deep: #062e23;
+  --stone-yellow: #ffc72c;
+  --yellow-pale: #fff3cc;
+  --sky: #dceff5;
+  --leaf-pale: #dcf0e4;
+  --leaf: #0b6b4f;
+  --red: #a81e1e;
+  --red-pale: #fde8e6;
+  --road: #4a5450;
+  --line: #7b8a82;
+  --line-width: 0.15rem;
+  --font: "Plain Numbers", "Atkinson Hyperlegible Next Variable", Verdana, sans-serif;
+  font-size: 125%;
+}
+:root[data-size="larger"] {
+  font-size: 145%;
+}
+:root[data-size="largest"] {
+  font-size: 170%;
+}
+:root[data-contrast="strong"] {
+  --ink: #000;
+  --soft: #000;
+  --bench: #000;
+  --bench-deep: #000;
+  --leaf: #000;
+  --red: #8a0000;
+  --stone-yellow: #ffe500;
+  --yellow-pale: #fff;
+  --sky: #fff;
+  --leaf-pale: #fff;
+  --red-pale: #fff;
+  --road: #000;
+  --line: #000;
+  --line-width: 0.2rem;
 }
