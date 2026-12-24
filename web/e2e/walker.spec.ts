@@ -79,3 +79,22 @@ test("U03 goes stale offline and recovers", async ({ page, demo, context }) => {
   await context.setOffline(false);
   await expectVerdict(page, FITS);
 });
+
+for (const [name, width] of [
+  ["small phone and 400% zoom", 320],
+  ["200% zoom", 640],
+  ["tablet", 768],
+  ["desktop", 1440],
+] as const) {
+  test(`U04 layout holds at ${width}px, ${name}`, async ({ page, demo }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(demo.origin);
+    await expectVerdict(page, WARNING);
+    await page.getByRole("button", { name: "Bakery seat details" }).click();
+    expect(await layoutProblems(page)).toEqual([]);
+    await demo.signIn(page);
+    await page.getByRole("button", { name: "Review Tailor" }).click();
+    expect(await layoutProblems(page)).toEqual([]);
+    await accessible(page);
+  });
+}
