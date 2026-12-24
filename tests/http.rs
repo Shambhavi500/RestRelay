@@ -466,3 +466,100 @@ async fn a04_reset_rotates_the_epoch() {
         .unwrap();
     assert!(reset_demo(&other, demo.dir.path()).is_err());
 }
+
+#[tokio::test]
+async fn a05_state_matrix_and_no_reused_consent() {
+    let demo = Demo::new();
+    let login = demo.sign_in().await;
+    let epoch = demo.offers(&login).await["epoch"].clone();
+    assert_eq!(
+        demo.decide(&login, "T", "dispute", "access_concern")
+            .await
+            .status,
+        409
+    );
+    assert_eq!(
+        demo.decide(&login, "T", "reopen", "new_review")
+            .await
+            .status,
+        409
+    );
+    assert_eq!(
+        demo.decide(&login, "T", "hold", "nonsense").await.status,
+        422
+    );
+    assert_eq!(
+        demo.decide(&login, "T", "hold", "needs_check").await.status,
+        200
+    );
+    assert_eq!(
+        demo.post("/review", &login, &approval(&epoch, 2))
+            .await
+            .status,
+        200
+    );
+    assert_eq!(
+        demo.decide(&login, "T", "dispute", "access_concern")
+            .await
+            .status,
+        200
+    );
+    assert_eq!(demo.plan(|_| {}).await.body["status"], "over_gap");
+    assert_eq!(
+        demo.post("/review", &login, &approval(&epoch, 4))
+            .await
+            .status,
+        409
+    );
+    assert_eq!(
+        demo.decide(&login, "T", "withdraw", "host_requested")
+            .await
+            .status,
+        200
+    );
+    let direct = demo.post("/review", &login, &approval(&epoch, 5)).await;
+    assert_eq!(direct.body["error"]["code"], "invalid_transition");
+
+    assert_eq!(
+        demo.decide(&login, "T", "reopen", "new_review")
+            .await
+            .status,
+        200
+    );
+    let record = demo.offers(&login).await;
+    let tailor = &record["offers"][1];
+    assert_eq!(tailor["state"], "pending");
+    for key in ["start", "end", "expires", "permission", "purchase"] {
+        assert_eq!(tailor[key], Value::Null, "{key}");
+    }
+    let reused = demo.post("/review", &login, &approval(&epoch, 6)).await;
+    assert_eq!(
+        reused.status, 422,
+        "consent from before the withdrawal must not count"
+    );
+    let mut fresh = approval(&epoch, 6);
+    fresh["evidence_ref"] = tailor["records"]["terms"]["ref"].clone();
+    fresh["consent_ref"] = tailor["records"]["permission"]["ref"].clone();
+    assert_eq!(demo.post("/review", &login, &fresh).await.status, 200);
+
+    // Holding an active seat stops it counting at once.
+    assert_eq!(
+        demo.decide(&login, "B", "hold", "terms_changed")
+            .await
+            .status,
+        200
+    );
+    let plan = demo.plan(|_| {}).await;
+    assert_eq!(plan.body["status"], "over_gap");
+    assert!(
+        !plan.text.to_lowercase().contains("bakery"),
+        "{}",
+        plan.text
+    );
+    assert_eq!(
+        demo.decide(&login, "B", "reject", "terms_unclear")
+            .await
+            .status,
+        200
+    );
+}
