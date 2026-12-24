@@ -240,3 +240,50 @@ async fn transport_errors_are_specific_json() {
     assert_eq!(error["fields"][0]["path"], "trip.back[0]");
     assert_eq!(error["fields"][0]["code"], "before_out_end");
 }
+
+#[tokio::test]
+async fn approve_and_withdraw_replay_with_restart() {
+    let mut demo = Demo::new();
+    let login = demo.sign_in().await;
+    let epoch = demo.offers(&login).await["epoch"].clone();
+
+    let accepted = demo.post("/review", &login, &approval(&epoch, 1)).await;
+    assert_eq!(accepted.status, StatusCode::OK, "{}", accepted.text);
+    assert_eq!(accepted.body["revision"], 2);
+    let plan = demo.plan(|_| {}).await.body;
+    assert_eq!(plan["revision"], 2);
+    assert_eq!(plan["status"], "fits");
+    assert_eq!(plan["out"]["path"], json!(["G", "B", "P"]));
+    assert_eq!(plan["back"]["path"], json!(["P", "T", "G"]));
+    assert_eq!(plan["back"]["total_m"], 260);
+    assert_eq!(plan["back"]["max_gap_m"], 140);
+    assert_eq!(plan["back"]["direct_m"], 220);
+    assert_eq!(plan["total_m"], 500);
+    assert_eq!(plan["depends_on"], json!(["B", "T"]));
+    assert_eq!(
+        demo.get("/scenario", &login).await.body["places"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    let withdrawn = demo.decide(&login, "T", "withdraw", "host_requested").await;
+    assert_eq!(withdrawn.status, StatusCode::OK, "{}", withdrawn.text);
+    assert_eq!(withdrawn.body["revision"], 3);
+    assert_eq!(withdrawn.body["state"], "withdrawn");
+    assert_eq!(withdrawn.body["epoch"], epoch);
+
+    demo.restart();
+    let plan = demo.plan(|_| {}).await.body;
+    assert_eq!(
+        (&plan["revision"], &plan["total_m"]),
+        (&json!(3), &json!(460))
+    );
+    assert_eq!(plan["excess_m"], 80);
+    // Sessions do not survive a restart.
+    assert_eq!(
+        demo.get("/session", &login).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+}
