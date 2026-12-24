@@ -171,3 +171,36 @@ flowchart TB
 | `web/src/pages/`, `web/src/desk/` | One file per walker page, and the coordinator's side |
 | `api/`, `vercel.json` | The Vercel deployment |
 
+## Run it on your computer
+
+You need [Rust](https://rustup.rs) with a C toolchain, and [Node.js](https://nodejs.org).
+
+```sh
+git clone https://github.com/Shambhavi500/RestRelay.git
+cd RestRelay
+npm --prefix web ci
+npm --prefix web run build
+cargo run --locked -- serve
+```
+
+Open <http://127.0.0.1:8080>. Trip planning needs no settings and no key.
+
+For the coordinator's side, copy `.env.example` to `.env` and give `RESTRELAY_REVIEWER_SECRET` a value of at least 12 characters. For Gemini, set `RESTRELAY_DRAFT_MODE=gemini`, `GEMINI_MODEL` and `GEMINI_API_KEY`.
+
+To go back to the starting example, stop the server and run:
+
+```sh
+cargo run --locked -- reset-demo --confirm simulation
+```
+
+### Try the whole story
+
+1. Press **Show me an example**. The walk home has 220 metres without a seat.
+2. Press **Walk home at 10:30 am**. Both walks now fit. **Go back** restores 11:30.
+3. In **Offer a seat**, offer one at the `Tailor`, 11 am to 12 noon.
+4. Open **Coordinator sign-in** at the bottom of the page. Open the message, tick both records and approve.
+5. Check the 11:30 trip again. It now fits, through the tailor.
+6. Take the tailor off the list. The warning comes back.
+
+![The walk home at 11:30 with a seat at the tailor](docs/images/walk-home-seat.png)
+
