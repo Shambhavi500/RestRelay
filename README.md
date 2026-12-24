@@ -73,3 +73,17 @@ cargo run --locked -- evaluate --input fixtures/heldout-synthetic.jsonl --output
 - `src/draft/`: advisory model adapters. They have no access to the store.
 - `src/http/`: Axum routes, sessions, CSRF and Origin checks, and the static build, all on one origin.
 - `web/`: React and TypeScript. It never decides whether a route fits.
+
+## Tests
+
+```powershell
+cargo test --locked --all-targets
+```
+```powershell
+npm --prefix web run test
+```
+```powershell
+npm --prefix web run test:e2e
+```
+
+Browser tests need `cargo build`, a web build, and `npx playwright install chromium` inside `web/`. Each worker uses its own temporary store, never yours. Tested on Windows 11 with Rust 1.100.1, Node 24.15.0, npm 11.12.1 and Playwright 1.66.1 (Chromium).
