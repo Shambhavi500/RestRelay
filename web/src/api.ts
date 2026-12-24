@@ -76,7 +76,7 @@ const post = <T>(path: string, body: unknown, options: Options = {}) =>
 
 export const api = {
   destinations: () =>
-    call<{ destinations: Destination[] }>("/destinations").then((body) => body.destinations),
+    call<{ destinations: Destination[]; takes_messages: boolean }>("/destinations"),
   plan: (request: Request, signal: AbortSignal) => post<Plan>("/plan", request, { signal }),
   suggest: (request: Request, signal: AbortSignal) =>
     post<{ options: Suggestion[] }>("/suggest", request, { signal }).then((body) => body.options),
