@@ -1,0 +1,636 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 450 1rem/1.5 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+fieldset,
+blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.7rem, 1.1rem + 2.4vw, 2.5rem);
+  letter-spacing: -0.015em;
+}
+h2 {
+  font-size: 1.4rem;
+}
+h3 {
+  font-size: 1.2rem;
+}
+h1:focus,
+h2:focus,
+main:focus {
+  outline: none;
+  box-shadow: none;
+}
+a {
+  color: var(--bench);
+  font-weight: 650;
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.2em;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 0.25rem solid var(--ink);
+  outline-offset: 0.2rem;
+  box-shadow: 0 0 0 0.2rem var(--stone-yellow);
+}
+.icon {
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.print-only {
+  display: none;
+}
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -6rem;
+  z-index: 10;
+  padding: 1rem 1.4rem;
+  background: var(--stone-yellow);
+  color: var(--ink);
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* The menu: down the side on wide screens, along the bottom on phones. */
+.frame {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  padding: 1.1rem 0.8rem;
+  background: var(--bench);
+  color: #fff;
+}
+.side a {
+  color: #fff;
+  text-decoration: none;
+}
+.side a:focus-visible {
+  outline-color: #fff;
+  outline-offset: -0.25rem;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.2rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.brand img {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.side nav {
+  display: grid;
+  gap: 0.35rem;
+}
+.side nav a,
+.size-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.1rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.7rem;
+  font-size: 1.05rem;
+}
+.side nav a:hover,
+.size-link:hover {
+  background: var(--bench-deep);
+}
+.side a[aria-current="page"]:not(.brand) {
+  background: var(--stone-yellow);
+  color: var(--ink);
+}
+.size-link {
+  margin-top: auto;
+  border: 0.12rem solid #fff;
+}
+.short {
+  display: none;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+}
+main {
+  flex: 1;
+}
+.practice {
+  padding: 0.45rem clamp(1rem, 4vw, 3rem);
+  background: var(--yellow-pale);
+  border-bottom: 0.1rem solid var(--ink);
+  font-size: 0.9rem;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  border-top: 0.1rem solid var(--line);
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.foot p {
+  max-width: 34rem;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.4rem;
+}
+
+/* Buttons look pressable and sink when pressed. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.3rem;
+  padding: 0.6rem 1.4rem;
+  border: 0.15rem solid var(--ink);
+  border-radius: 0.8rem;
+  background: #fff;
+  box-shadow: 0 0.25rem 0 var(--ink);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover {
+  background: var(--yellow-pale);
+}
+.button.main {
+  border-color: var(--bench-deep);
+  background: var(--bench);
+  box-shadow: 0 0.25rem 0 var(--bench-deep);
+  color: #fff;
+}
+.button.main:hover {
+  background: var(--leaf);
+}
+.button.danger {
+  border-color: #5f0d0d;
+  background: var(--red);
+  box-shadow: 0 0.25rem 0 #5f0d0d;
+  color: #fff;
+}
+.button:active:not(:disabled) {
+  transform: translateY(0.2rem);
+  box-shadow: 0 0.05rem 0 var(--ink);
+}
+.button:focus-visible {
+  box-shadow: 0 0 0 0.2rem var(--stone-yellow);
+}
+.button:disabled {
+  border: 0.15rem dashed var(--line);
+  background: #eef1ef;
+  box-shadow: none;
+  color: var(--soft);
+  cursor: not-allowed;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  justify-items: start;
+  max-width: 54rem;
+  padding: clamp(1.4rem, 4vw, 2.6rem) clamp(1rem, 4vw, 3rem) 3rem;
+}
+.page > *,
+.page form > *,
+.page section > * {
+  max-width: 100%;
+}
+.page > section,
+.page > form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+  justify-items: start;
+  width: 100%;
+}
+.lead {
+  max-width: 34rem;
+  font-size: 1.15rem;
+}
+.hint {
+  max-width: 36rem;
+  color: var(--soft);
+}
+
+/* Answers to choose from */
+.options {
+  container-type: inline-size;
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+  min-width: 0;
+}
+.options.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.options.times {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+}
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.6rem;
+  padding: 0.8rem 1.1rem 0.8rem 3.4rem;
+  border: var(--line-width) solid var(--line);
+  border-radius: 0.8rem;
+  background: #fff;
+  cursor: pointer;
+}
+.option:hover {
+  border-color: var(--ink);
+  background: var(--yellow-pale);
+}
+.option input {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  appearance: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: -0.8rem 0 0;
+  border: 0.17rem solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.option input:checked {
+  background: radial-gradient(circle, var(--bench) 0 45%, #fff 50%);
+}
+.option input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.option:has(:checked) {
+  border-color: var(--bench);
+  background: var(--yellow-pale);
+  box-shadow: inset 0 0 0 0.13rem var(--bench);
+}
+.option:has(:focus-visible) {
+  outline: 0.25rem solid var(--ink);
+  outline-offset: 0.2rem;
+}
+.option-text {
+  display: grid;
+}
+.option-label {
+  font-size: 1.15rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.option-detail {
+  color: var(--soft);
+}
+.options.grid .option:has(svg, .milestone) {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 1.1rem 0.9rem;
+  text-align: center;
+}
+.options.grid .option:has(svg, .milestone) input {
+  left: 0.8rem;
+  top: 0.8rem;
+  margin: 0;
+}
+.options.grid .place-picture {
+  width: 6.4rem;
+}
+.option > .icon {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+/* When large text meets a narrow screen, the words matter more. */
+@container (max-width: 15.5rem) {
+  .option > :not(input, .option-text) {
+    display: none;
+  }
+}
+.time-group {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+}
+.time-group h2 {
+  font-size: 1.15rem;
+}
+
+.progress {
+  display: grid;
+  gap: 0.4rem;
+  width: min(100%, 22rem);
+  font-weight: 650;
+}
+.progress div {
+  display: flex;
+  gap: 0.3rem;
+}
+.progress div span {
+  flex: 1;
+  height: 0.55rem;
+  border: 0.1rem solid var(--ink);
+  border-radius: 0.3rem;
+}
+.progress .done {
+  background: var(--stone-yellow);
+}
+
+.problem {
+  display: flex;
+  gap: 1rem;
+  width: 100%;
+  padding: 1rem 1.2rem;
+  border: 0.2rem solid var(--red);
+  border-radius: 0.8rem;
+  background: var(--red-pale);
+}
+.problem:focus {
+  outline: none;
+}
+.problem > .icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--red);
+}
+.problem > div {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.summary {
+  width: 100%;
+  border-top: 0.1rem solid var(--line);
+}
+.summary > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.8rem;
+  gap: 0.2rem 1rem;
+  align-items: center;
+  min-height: 3.4rem;
+  padding: 0.5rem 0;
+  border-bottom: 0.1rem solid var(--line);
+}
+.summary dt {
+  color: var(--soft);
+}
+.summary dd {
+  font-size: 1.1rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.change a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0 0.4rem;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+}
+.text {
+  width: min(100%, 26rem);
+  min-height: 3.2rem;
+  padding: 0.5rem 0.9rem;
+  border: 0.17rem solid var(--ink);
+  border-radius: 0.6rem;
+  background: #fff;
+  font-size: 1.15rem;
+}
+textarea {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 0.17rem solid var(--ink);
+  border-radius: 0.6rem;
+}
+.field-error {
+  color: var(--red);
+  font-weight: 700;
+}
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.4rem;
+  padding: 0.7rem 1.1rem;
+  border: var(--line-width) solid var(--line);
+  border-radius: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tick input {
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin: 0;
+  accent-color: var(--bench);
+}
+.tick:has(:checked) {
+  border-color: var(--bench);
+  background: var(--yellow-pale);
+}
+
+@media (max-width: 61.99rem) {
+  .frame {
+    display: block;
+  }
+  .side {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    height: auto;
+    padding: 0.5rem clamp(1rem, 4vw, 3rem);
+    overflow: visible;
+  }
+  .brand img {
+    width: min(2.1rem, 10vw);
+    height: min(2.1rem, 10vw);
+  }
+  /* Both keep to one line, however large the text is set. */
+  .brand {
+    gap: 0.4rem;
+    font-size: min(1.2rem, 5.6vw);
+    white-space: nowrap;
+  }
+  .size-link {
+    min-height: 2.6rem;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.2rem min(0.7rem, 2.5vw);
+    font-size: min(0.95rem, 4.8vw);
+    white-space: nowrap;
+  }
+  .side nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    background: var(--bench);
+    border-top: 0.15rem solid var(--ink);
+  }
+  .side nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 3.6rem;
+    padding: 0.3rem 0.1rem;
+    border-radius: 0;
+    /* Five labels share the width, so they stop growing before they collide. */
+    font-size: min(0.9rem, 4.6vw);
+  }
+  .size-link .icon {
+    width: min(1.6rem, 7vw);
+    height: min(1.6rem, 7vw);
+  }
+  .long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .short {
+    display: inline;
+  }
+  .content {
+    padding-bottom: 4.4rem;
+  }
+}
+/* On very short or zoomed screens a fixed menu would hide the page. */
+@media (max-width: 61.99rem) and (max-height: 26rem) {
+  .side {
+    flex-wrap: wrap;
+  }
+  .side nav {
+    position: static;
+    order: 3;
+    width: 100%;
+  }
+  .content {
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 40rem) {
+  .buttons > .button,
+  form > .button,
+  .page > .button {
+    width: 100%;
+  }
+  .button {
+    padding-inline: 0.9rem;
+  }
+  .options.grid:has(svg, .milestone) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .options.grid .option:has(svg, .milestone) {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 0.7rem 0.8rem 0.7rem 3.4rem;
+    text-align: left;
+  }
+  .options.grid .option:has(svg, .milestone) input {
+    left: 1rem;
+    top: 50%;
+    margin-top: -0.8rem;
+  }
+  .options.grid .place-picture {
+    width: 4.6rem;
+  }
+  .summary > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .summary dt {
+    grid-column: 1 / -1;
+  }
+}
+@media (forced-colors: active) {
+  .option:has(:checked) {
+    outline: 0.2rem solid Highlight;
+  }
+}
