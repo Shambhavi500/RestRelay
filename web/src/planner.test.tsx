@@ -154,3 +154,25 @@ test("rechecks every 30 seconds while visible", async () => {
     vi.useRealTimers();
   }
 });
+
+test("missing paths and unknown rests never show a distance", async () => {
+  await start();
+  await submit("150");
+  await waitFor(() => expect(plans).toHaveLength(2));
+  const reason = "We don’t have a checked path home for these choices.";
+  await act(async () =>
+    plans[1]!.reply(
+      answer(150, {
+        status: "no_checked_path",
+        reason,
+        back: null,
+        total_m: null,
+        excess_m: null,
+      }),
+    ),
+  );
+  await screen.findByRole("heading", { name: reason });
+  expect(screen.getByText("No checked path home for these choices.")).toBeVisible();
+  expect(screen.queryByText("Both walks")).toBeNull();
+  expect(document.body.textContent).not.toMatch(/\b0\sm\b/);
+});
