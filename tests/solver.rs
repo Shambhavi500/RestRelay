@@ -302,3 +302,17 @@ fn s13_unknown_turnaround_never_claims_a_total() {
     snapshot.topology.rest.insert("P".into(), exact);
     assert_eq!(solve(&snapshot, &trip()).unwrap().status, Status::Fits);
 }
+
+#[test]
+fn s14_no_checked_path_out_keeps_the_return() {
+    let mut snapshot = seed();
+    for to in ["B", "T", "P"] {
+        edge(&mut snapshot, "G", to).status = EdgeStatus::Blocked;
+    }
+    let plan = solve(&snapshot, &trip()).unwrap();
+    assert_eq!(plan.status, Status::NoCheckedPath);
+    assert_eq!(plan.reason_code, "no_path_out");
+    assert!(plan.out.is_none());
+    assert!(plan.back.is_some());
+    assert_eq!(plan.total, None);
+}
