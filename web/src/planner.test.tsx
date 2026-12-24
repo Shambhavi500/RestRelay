@@ -1,0 +1,107 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { App } from "./App";
+import type { Plan, Scenario } from "./types";
+
+const scenario: Scenario = {
+  graph_id: "pharmacy",
+  mode: "simulation",
+  epoch: "e1",
+  revision: 1,
+  zone: "Asia/Kolkata",
+  date: "2026-12-24",
+  from: [{ id: "G", label: "Gate" }],
+  to: [{ id: "P", label: "Pharmacy" }],
+  places: [{ id: "B", label: "Bakery" }],
+  default_trip: {
+    from: "G",
+    to: "P",
+    out: ["10:00", "10:15"],
+    back: ["11:30", "11:45"],
+    max_gap_m: 140,
+    budget_m: null,
+    avoid_stairs: true,
+    skip_stops: [],
+  },
+};
+
+const leg = (from: string, to: string, metres: number, limit: number) => ({
+  path: [from, to],
+  total_m: metres,
+  max_gap_m: metres,
+  excess_m: Math.max(0, metres - limit),
+  direct_m: metres,
+  stretches: [[from, to, metres]] as [string, string, number][],
+  used: [],
+});
+
+function answer(limit: number, change: Partial<Plan> = {}): Plan {
+  const over = Math.max(0, 220 - limit);
+  return {
+    graph_id: "pharmacy",
+    epoch: "e1",
+    revision: 1,
+    zone: "Asia/Kolkata",
+    checked_at: "2026-12-24T09:45:00+05:30",
+    coverage: { date: "2026-12-24", out: ["10:00", "10:15"], back: ["11:30", "11:45"] },
+    recheck_after_s: 30,
+    status: over ? "over_gap" : "fits",
+    max_gap_m: limit,
+    budget_m: null,
+    total_m: 440,
+    excess_m: over,
+    budget_excess_m: 0,
+    minimum_budget_shortfall_m: 0,
+    depends_on: [],
+    reason_code: "test",
+    reason: `Reason for ${limit}.`,
+    notes: [],
+    labels: { G: "Gate", P: "Pharmacy" },
+    out: leg("G", "P", 220, limit),
+    back: leg("P", "G", 220, limit),
+    ...change,
+  };
+}
+
+type Pending = { limit: number; reply: (body: unknown, status?: number) => void; fail: () => void };
+let plans: Pending[];
+
+beforeEach(() => {
+  plans = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string, init: RequestInit) => {
+      if (path === "/scenario") return Promise.resolve(Response.json(scenario));
+      return new Promise<Response>((resolve, reject) => {
+        plans.push({
+          limit: JSON.parse(String(init.body)).trip.max_gap_m,
+          reply: (body, status = 200) => resolve(Response.json(body, { status })),
+          fail: () => reject(new TypeError("network")),
+        });
+      });
+    }),
+  );
+});
+
+/** Accessible names keep the no-break space before a unit. */
+const named = (text: string) => (name: string) => name.replace(/\s/g, " ") === text;
+
+async function start() {
+  render(
+    <StrictMode>
+      <App path="/" />
+    </StrictMode>,
+  );
+  await waitFor(() => expect(plans).toHaveLength(1));
+  await act(async () => plans[0]!.reply(answer(140)));
+  await screen.findByRole("heading", { name: named("Both walks are 80 m over your preference.") });
+}
+
+async function submit(limit: string) {
+  const user = userEvent.setup();
+  const input = screen.getByLabelText("Longest walk between seats");
+  await user.clear(input);
+  await user.type(input, `${limit}{Enter}`);
+}
