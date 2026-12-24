@@ -667,3 +667,52 @@ fn any_fit(snapshot: &Snapshot, trip: &Trip) -> bool {
             })
         })
 }
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(400))]
+    #[test]
+    fn solver_agrees_with_enumeration(
+        lengths in proptest::collection::vec((1u64..400, 0u8..10, 0u8..6), 10),
+        seats in proptest::collection::vec((any::<bool>(), 540u16..720, 1u16..240, 1u16..240), 2),
+        gap in 1u64..500, budget in proptest::option::of(1u64..1500), avoid in any::<bool>(),
+    ) {
+        let mut snapshot = seed();
+        for (edge, (length, status, stairs)) in
+            snapshot.topology.edges.values_mut().zip(&lengths)
+        {
+            edge.length = mm(*length);
+            edge.status = match status { 0 => EdgeStatus::Blocked, 1 => EdgeStatus::Unverified, _ => EdgeStatus::Checked };
+            edge.stairs = *stairs == 0;
+        }
+        for (offer, (on, start, long, valid)) in snapshot.offers.iter_mut().zip(&seats) {
+            offer.state = if *on { OfferState::Approved } else { OfferState::Pending };
+            offer.permission = Some(true);
+            offer.start = Some(Minute(*start));
+            offer.end = Some(Minute(start + long));
+            offer.expires = Some(Minute(start + valid + 60));
+        }
+        let trip = Trip { max_gap: mm(gap), budget: budget.map(mm), avoid_stairs: avoid, ..trip() };
+        let plan = solve(&snapshot, &trip).unwrap();
+        let fits = plan.status == Status::Fits;
+        prop_assert_eq!(fits, any_fit(&snapshot, &trip));
+
+        for leg in [&plan.out, &plan.back].into_iter().flatten() {
+            let sum: u64 = leg.stretches.iter().map(|s| s.length.0).sum();
+            prop_assert_eq!(sum, leg.total.0);
+            prop_assert!(leg.largest.length <= leg.total);
+            for pair in leg.path.nodes.windows(2) {
+                let edge = &snapshot.topology.edges[&(pair[0].clone(), pair[1].clone())];
+                prop_assert_eq!(edge.status, EdgeStatus::Checked);
+            }
+        }
+        if fits {
+            let looser = Trip { max_gap: mm(gap + 1), budget: budget.map(|b| mm(b + 1)), ..trip.clone() };
+            prop_assert_eq!(solve(&snapshot, &looser).unwrap().status, Status::Fits);
+        } else {
+            for stop in ["B", "T"] {
+                let fewer = Trip { skip: [stop.to_string()].into(), ..trip.clone() };
+                prop_assert_ne!(solve(&snapshot, &fewer).unwrap().status, Status::Fits);
+            }
+        }
+    }
+}
