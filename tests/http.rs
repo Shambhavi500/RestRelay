@@ -339,3 +339,37 @@ async fn a01_unauthorised_mutations_change_nothing() {
     demo.clock.advance(Duration::minutes(6));
     assert_eq!(demo.get("/session", &login).await.status, 401);
 }
+
+#[tokio::test]
+async fn a01_sign_in_rules() {
+    let disabled = Demo::with(None, Drafter::Manual);
+    for secret in ["", "anything"] {
+        let reply = disabled
+            .post("/session", &Login::default(), &json!({"secret": secret}))
+            .await;
+        assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+    }
+    let demo = Demo::new();
+    for _ in 0..5 {
+        let reply = demo
+            .post("/session", &Login::default(), &json!({"secret": "nope"}))
+            .await;
+        assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
+        assert!(reply.headers.get(header::SET_COOKIE).is_none());
+    }
+    let limited = demo
+        .post("/session", &Login::default(), &json!({"secret": SECRET}))
+        .await;
+    assert_eq!(limited.status, StatusCode::TOO_MANY_REQUESTS);
+    assert!(limited.headers.contains_key(header::RETRY_AFTER));
+    demo.clock.advance(Duration::minutes(2));
+
+    let login = demo.sign_in().await;
+    let out = Request::delete("/session")
+        .header(header::ORIGIN, ORIGIN)
+        .header(header::COOKIE, &login.cookie)
+        .header("x-csrf-token", &login.csrf);
+    let reply = demo.send(out.body(Body::empty()).unwrap()).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT);
+    assert_eq!(demo.get("/review/offers", &login).await.status, 401);
+}
