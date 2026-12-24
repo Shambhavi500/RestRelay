@@ -1,0 +1,105 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm --prefix web ci",
+  "buildCommand": "npm --prefix web run build && cp web/dist/index.html web/dist/404.html",
+  "outputDirectory": "web/dist",
+  "functions": {
+    "api/site.rs": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/health",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/scenario",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/destinations",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/plan",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/suggest",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/messages",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/session",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/draft",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/review",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/review/:path*",
+      "destination": "/api/site"
+    },
+    {
+      "source": "/trip",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/trip/:step",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/places",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/offer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/help",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/coordinator",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/coordinator/:path*",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "content-security-policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "x-content-type-options",
+          "value": "nosniff"
+        },
+        {
+          "key": "referrer-policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ]
+}
