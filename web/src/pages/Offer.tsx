@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { ApiFailure, api } from "../api";
 import { Icon } from "../art";
+import { useDestinations } from "../destinations";
 import { clock, fromMinutes, span } from "../format";
 import { Redirect, useRoute } from "../router";
 import { Button, ButtonLink, Heading, Options, Page, Problem, Summary } from "../ui";
@@ -21,6 +22,7 @@ const HOURS = Array.from({ length: 10 }, (_, i) => fromMinutes((9 + i) * 60));
 /** For shops: one question at a time, like planning a trip. */
 export function Offer() {
   const { query, go } = useRoute();
+  const { takesMessages } = useDestinations();
   const step = query.get("step") ?? "kind";
   const [offered, setOffered] = useState<Offered>(EMPTY);
   const [problem, setProblem] = useState<string | null>(null);
@@ -43,6 +45,20 @@ export function Offer() {
 
   const { kind, start, end, free } = offered;
   const shop = offered.shop.trim();
+  if (!takesMessages) {
+    return (
+      <Page title="Offer a seat" key="closed">
+        <Heading>We can’t take offers here yet.</Heading>
+        <p className="lead">
+          This site has no coordinator to check your message, so please don’t rely on it. Thank you
+          for thinking of your neighbours.
+        </p>
+        <ButtonLink to="/places" tone="main" icon="seat">
+          See places to sit
+        </ButtonLink>
+      </Page>
+    );
+  }
   // Refreshing the page part way through loses the answers, so begin again.
   if (step !== "kind" && step !== "sent" && !kind) return <Redirect to="/offer" />;
 
