@@ -98,3 +98,20 @@ for (const [name, width] of [
     await accessible(page);
   });
 }
+
+test("U04 prints the whole answer without controls", async ({ page, demo }) => {
+  await page.goto(demo.origin);
+  await expectVerdict(page, WARNING);
+  await page.emulateMedia({ media: "print" });
+  for (const text of [
+    "Simulated pharmacy trip",
+    "Walk there 10:00–10:15",
+    "Confirmation valid until",
+    "80 m over your preference",
+    "Check again before you leave",
+    "None set",
+  ]) {
+    await expect(page.locator("body").getByText(text).locator("visible=true").first()).toBeVisible();
+  }
+  await expect(page.locator("form, nav, .button").locator("visible=true")).toHaveCount(0);
+});
