@@ -277,3 +277,28 @@ fn s12_skip_tailor_then_undo() {
     let undone = solve(&snapshot, &trip()).unwrap();
     assert_eq!((undone.status, undone.total), (Status::Fits, Some(mm(500))));
 }
+
+#[test]
+fn s13_unknown_turnaround_never_claims_a_total() {
+    for rest in [
+        None,
+        Some(EndpointRest::Unknown),
+        Some(EndpointRest::None),
+        Some(EndpointRest::During(win("10:20", "12:00"))),
+        Some(EndpointRest::During(win("10:00", "11:29"))),
+    ] {
+        let mut snapshot = approved();
+        match rest {
+            None => snapshot.topology.rest.remove("P"),
+            Some(rest) => snapshot.topology.rest.insert("P".into(), rest),
+        };
+        let plan = solve(&snapshot, &trip()).unwrap();
+        assert_eq!(plan.status, Status::UnknownTurnaround, "{rest:?}");
+        assert_eq!((plan.total, plan.excess), (None, None));
+        assert!(plan.depends_on.is_empty());
+    }
+    let mut snapshot = approved();
+    let exact = EndpointRest::During(win("10:15", "11:30"));
+    snapshot.topology.rest.insert("P".into(), exact);
+    assert_eq!(solve(&snapshot, &trip()).unwrap().status, Status::Fits);
+}
