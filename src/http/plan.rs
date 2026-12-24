@@ -86,7 +86,11 @@ pub async fn destinations(State(state): State<AppState>) -> Result<Json<Value>, 
             })
         })
         .collect();
-    Ok(Json(json!({"mode": "simulation", "destinations": areas})))
+    Ok(Json(json!({
+        "mode": "simulation",
+        "takes_messages": state.secret.is_some(),
+        "destinations": areas,
+    })))
 }
 
 fn solver_failed(error: DomainError) -> ApiError {
