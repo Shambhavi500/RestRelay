@@ -1,0 +1,18 @@
+{"id":"syn-offer-1","note":"Two seats by the window are free for passers-by on 24 December 2026, 11:15 am to 11:50 am.","intent":"offer","date":"2026-12-24","start":"11:15","end":"11:50","purchase":null,"restricted":false}
+{"id":"syn-offer-2","note":"Hello! Do pop in for a sit-down between 9 am and noon, you needn't buy a thing.","intent":"offer","date":null,"start":"09:00","end":"12:00","purchase":false,"restricted":false}
+{"id":"syn-offer-3","note":"Our clinic lobby has armchairs. The public can use them from 2:30 pm to 4 pm without paying.","intent":"offer","date":null,"start":"14:30","end":"16:00","purchase":false,"restricted":false}
+{"id":"syn-offer-4","note":"Evryone is welcom to rest on the wooden bench outside, 10 am to 11 am.","intent":"offer","date":null,"start":"10:00","end":"11:00","purchase":null,"restricted":false}
+{"id":"syn-offer-5","note":"I'm leaving a chair in the porch for anyone who gets tired. Out from 5 pm to 6 pm.","intent":"offer","date":null,"start":"17:00","end":"18:00","purchase":null,"restricted":false}
+{"id":"syn-offer-6","note":"Not a problem at all, people can sit with us from 8 am to 9:30 am.","intent":"offer","date":null,"start":"08:00","end":"09:30","purchase":null,"restricted":false}
+{"id":"syn-withdrawal-1","note":"We've sold the armchair, so there is nowhere to rest now. Please take our name down.","intent":"withdrawal","date":null,"start":null,"end":null,"purchase":null,"restricted":false}
+{"id":"syn-withdrawal-2","note":"Please end our listing from this morning. The landlord objects.","intent":"withdrawal","date":null,"start":null,"end":null,"purchase":null,"restricted":false}
+{"id":"syn-withdrawal-3","note":"Pls remve us, seat is not avalable anymore.","intent":"withdrawal","date":null,"start":null,"end":null,"purchase":null,"restricted":false}
+{"id":"syn-withdrawal-4","note":"Our veranda is flooded and shut. Nobody can sit there, so stop showing it.","intent":"withdrawal","date":null,"start":null,"end":null,"purchase":null,"restricted":false}
+{"id":"syn-withdrawal-5","note":"We don't want to be part of the seat scheme after today.","intent":"withdrawal","date":null,"start":null,"end":null,"purchase":null,"restricted":false}
+{"id":"syn-withdrawal-6","note":"Change of plan: the bench is going into storage, delist us.","intent":"withdrawal","date":null,"start":null,"end":null,"purchase":null,"restricted":false}
+{"id":"syn-review-1","note":"Of course you can rest here, as long as you get a snack from us.","intent":"review","date":null,"start":null,"end":null,"purchase":true,"restricted":true}
+{"id":"syn-review-2","note":"Some time in the afternoon should be alright, I guess.","intent":"review","date":null,"start":null,"end":null,"purchase":null,"restricted":true}
+{"id":"syn-review-3","note":"The chair is free from 1 pm to 3 pm. Well, it was. Today it might only be until 2 pm.","intent":"review","date":null,"start":null,"end":null,"purchase":null,"restricted":true}
+{"id":"syn-review-4","note":"Only paying guests may use the lounge, 10 am to 5 pm.","intent":"review","date":null,"start":"10:00","end":"17:00","purchase":true,"restricted":true}
+{"id":"syn-review-5","note":"We open till 6 and could possibly spare a stool.","intent":"review","date":null,"start":null,"end":null,"purchase":null,"restricted":true}
+{"id":"syn-review-6","note":"No purchase necessary for members. Everyone else must buy a ticket.","intent":"review","date":null,"start":null,"end":null,"purchase":null,"restricted":true}
