@@ -464,3 +464,34 @@ fn v01_requests_are_rejected_with_field_paths() {
         assert_eq!(validate(&request, &topology).unwrap_err()[0].path, "date");
     }
 }
+
+#[test]
+fn v01_fixture_import_rejects_bad_graphs() {
+    let broken = |change: &dyn Fn(&mut Value)| {
+        let mut value: Value = serde_json::from_str(PHARMACY_JSON).unwrap();
+        change(&mut value);
+        Fixture::parse(&value.to_string()).is_err()
+    };
+    assert!(!broken(&|_| {}));
+    assert!(broken(&|v| v["edges"][1] = v["edges"][0].clone()));
+    assert!(broken(&|v| v["edges"][0][2] = json!(0)));
+    assert!(broken(&|v| v["edges"][0][2] = json!(-1)));
+    assert!(broken(&|v| v["edges"][0][1] = json!("G")));
+    assert!(broken(&|v| v["edges"][0][1] = json!("Z")));
+    assert!(broken(
+        &|v| v["edge_columns"] = json!(["to", "from", "metres", "status", "stairs"])
+    ));
+    assert!(broken(&|v| v["paths"]["out"][0] = json!(["P", "G"])));
+    assert!(broken(
+        &|v| v["paths"]["out"][0] = json!(["G", "B", "G", "P"])
+    ));
+    assert!(broken(
+        &|v| v["paths"]["out"][0] = json!(["G", "B", "T", "P"])
+    ));
+    assert!(broken(
+        &|v| v["paths"]["out"][0] = v["paths"]["out"][1].clone()
+    ));
+    assert!(broken(&|v| v["surprise"] = json!(1)));
+}
+
+// ---------------------------------------------------------------- V02-V05
