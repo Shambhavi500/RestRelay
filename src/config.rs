@@ -33,7 +33,7 @@ impl Config {
         let bind: SocketAddr = read("RESTRELAY_BIND", "127.0.0.1:8080")
             .parse()
             .map_err(|_| "RESTRELAY_BIND must be an address such as 127.0.0.1:8080")?;
-        let origin = read("RESTRELAY_ORIGIN", "http://127.0.0.1:8080");
+        let origin = read("RESTRELAY_ORIGIN", &default_origin());
         check_origin(&origin, bind)?;
         let reviewer_secret = Some(read("RESTRELAY_REVIEWER_SECRET", "")).filter(|s| !s.is_empty());
         if reviewer_secret
@@ -52,6 +52,14 @@ impl Config {
             reviewer_secret,
             drafter: drafter_from_env()?,
         })
+    }
+}
+
+/// Vercel names the live site's address itself.
+fn default_origin() -> String {
+    match read("VERCEL_PROJECT_PRODUCTION_URL", "").as_str() {
+        "" => "http://127.0.0.1:8080".to_string(),
+        host => format!("https://{host}"),
     }
 }
 
