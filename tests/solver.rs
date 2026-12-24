@@ -118,3 +118,19 @@ fn s02_earlier_return_fits_through_bakery() {
     );
     assert_eq!(plan.depends_on, ["B"]);
 }
+
+#[test]
+fn s03_exact_closing_time_is_covered() {
+    let plan = solve(
+        &seed(),
+        &Trip {
+            back: win("10:45", "11:00"),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::Fits, ("G>B>P", 130), ("P>B>G", 130), 480, 0)
+    );
+}
