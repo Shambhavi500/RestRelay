@@ -57,3 +57,22 @@ test("F7 the whole demonstration replays twice from a reset", async ({ browser, 
     await expect(walker.locator("body")).not.toContainText("Tailor");
   }
 });
+
+test("U02 a separate walker notices changes on focus without tab events", async ({
+  browser,
+  page,
+  demo,
+}) => {
+  const walker = await demo.isolated(browser);
+  await walker.goto(demo.origin);
+  await expectVerdict(walker, WARNING);
+  await walker.getByLabel("Longest walk between seats").fill("150");
+  await demo.signIn(page);
+  await approveTailor(page);
+  await expect(page.getByText("Tailor is now approved.")).toBeVisible();
+  await walker.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(verdict(walker)).toContainText(FITS);
+  await expect(walker.getByRole("status").filter({ hasText: "This plan changed." })).toHaveCount(1);
+  // The unsent edit survives the background refresh.
+  await expect(walker.getByLabel("Longest walk between seats")).toHaveValue("150");
+});
