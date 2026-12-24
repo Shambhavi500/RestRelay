@@ -6,6 +6,7 @@ use super::{
     parse,
     session::{require_reader, require_writer},
 };
+use crate::domain::fixture::PHARMACY_ID;
 use crate::domain::request::FieldError;
 use crate::domain::review::{ALL_ACTIONS, ReviewRequest};
 use crate::domain::types::parse_date;
@@ -14,7 +15,7 @@ use crate::store::Accepted;
 use axum::{
     Json,
     body::Bytes,
-    extract::{State, rejection::BytesRejection},
+    extract::{Query, State, rejection::BytesRejection},
     http::HeaderMap,
 };
 use serde::Deserialize;
@@ -22,12 +23,22 @@ use serde_json::{Value, json};
 
 const MAX_NOTE: usize = 2_000;
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Area {
+    graph_id: Option<String>,
+}
+
 pub async fn offers(
     State(state): State<AppState>,
+    Query(area): Query<Area>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiError> {
     require_reader(&state, &headers).await?;
-    let view = state.store.review_view().await?;
+    let view = state
+        .store
+        .review_view(area.graph_id.as_deref().unwrap_or(PHARMACY_ID))
+        .await?;
     let topology = &view.snapshot.topology;
     let offers: Vec<Value> = view
         .snapshot
