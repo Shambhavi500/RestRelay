@@ -27,3 +27,12 @@ cargo run --locked -- reset-demo --confirm simulation
 ```
 
 For client development, set `RESTRELAY_ORIGIN=http://127.0.0.1:5173`, start the server, and run `npm --prefix web run dev`.
+
+## Walk through the demo
+
+1. At `/`, the 11:30 return is 80 m over the 140 m preference (460 m in total).
+2. **Try 10:30–10:45** fits through Bakery (480 m). **Restore** brings the warning back.
+3. At `/coordinator`, sign in and review Tailor. **Conditional example**, then **Extract terms**: a suggestion appears and nothing is published.
+4. **Clear example**: enter 24 December 2026, 11:00 to 12:00, free, valid until 12:00. Confirm both records and approve. Revision 2.
+5. The walker's result now fits through Bakery and Tailor (500 m, longest stretch exactly 140 m).
+6. Withdraw Tailor. Revision 3, and the original warning returns.
