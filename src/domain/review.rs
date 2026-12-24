@@ -1,5 +1,6 @@
 //! The coordinator's state matrix and the evidence an approval must cite.
 
+use super::fixture::{Fixture, slug};
 use super::request::FieldError;
 use super::types::*;
 use serde::{Deserialize, Serialize};
@@ -116,13 +117,13 @@ pub struct PermissionRecord {
 /// Records available for the current review. `generation` rises each time an
 /// offer is reopened, so permission given before a withdrawal cannot be reused.
 pub fn records(topology: &Topology, stop: &str, generation: u32) -> Option<Records> {
-    let (start, end, seeded) = match stop {
-        "B" => (Minute(540), Minute(660), true),
-        "T" => (Minute(660), Minute(720), false),
-        _ => return None,
-    };
+    let fixture = Fixture::area(&topology.graph_id).ok()?;
+    let seed = fixture.offers.iter().find(|offer| offer.stop == stop)?;
+    let (start, end) = (seed.start?, seed.end?);
+    let seeded = seed.state == OfferState::Approved;
     let label = topology.label(stop);
-    let slug = label.to_lowercase();
+    let name = label.to_lowercase();
+    let slug = slug(&label);
     let (terms_ref, consent_ref) = if seeded && generation == 1 {
         (format!("sim-{slug}-seed"), format!("sim-{slug}-consent"))
     } else {
@@ -148,10 +149,49 @@ pub fn records(topology: &Topology, stop: &str, generation: u32) -> Option<Recor
         permission: PermissionRecord {
             reference: consent_ref,
             text: format!(
-                "Simulated host statement. “You may list the {slug} chair in RestRelay for {date}. I can ask you to remove it at any time.”"
+                "Simulated host statement. “You may list the {name} chair in RestRelay for {date}. I can ask you to remove it at any time.”"
             ),
         },
     })
+}
+
+/// What a host sent through the offer page, once matched to a stop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HostOffer {
+    pub id: i64,
+    pub hours: Window,
+}
+
+const HOST_TERMS: &str = "host-hours-";
+
+/// The message an approval cites, if it cites one instead of a simulated record.
+pub fn cited_message(evidence_ref: Option<&str>) -> Option<i64> {
+    evidence_ref?.strip_prefix(HOST_TERMS)?.parse().ok()
+}
+
+/// A host's own message stands as both records. The two statements were ticked
+/// separately, and the coordinator still confirms each one.
+pub fn host_records(topology: &Topology, stop: &str, offer: HostOffer) -> Records {
+    let label = topology.label(stop);
+    let date = topology.date.format("%-d %B %Y");
+    let (start, end) = (offer.hours.start, offer.hours.end);
+    Records {
+        terms: TermsRecord {
+            reference: format!("{HOST_TERMS}{}", offer.id),
+            text: format!(
+                "Message from the host. {label}, {date}. A seat from {} to {}, free to use, no purchase.",
+                start.spoken(),
+                end.spoken()
+            ),
+            start: start.hhmm(),
+            end: end.hhmm(),
+            valid_until: end.hhmm(),
+        },
+        permission: PermissionRecord {
+            reference: format!("host-listing-{}", offer.id),
+            text: format!("The host also ticked: “RestRelay may show {label} to walkers.”"),
+        },
+    }
 }
 
 fn field(path: &str, code: &'static str, message: &str) -> FieldError {
@@ -168,7 +208,7 @@ pub fn decide(
     offer: &Offer,
     topology: &Topology,
     now: Minute,
-    generation: u32,
+    records: Option<Records>,
 ) -> Result<Offer, Decline> {
     let next = request
         .action
@@ -190,14 +230,7 @@ pub fn decide(
     let mut updated = offer.clone();
     updated.state = next;
     match request.action {
-        Action::Approve => approve(
-            request,
-            &mut updated,
-            topology,
-            now,
-            generation,
-            &mut errors,
-        ),
+        Action::Approve => approve(request, &mut updated, topology, now, records, &mut errors),
         _ if request.terms.is_some()
             || request.evidence_ref.is_some()
             || request.consent_ref.is_some() =>
@@ -247,14 +280,14 @@ fn approve(
     offer: &mut Offer,
     topology: &Topology,
     now: Minute,
-    generation: u32,
+    records: Option<Records>,
     errors: &mut Vec<FieldError>,
 ) {
-    let Some(records) = records(topology, &offer.stop, generation) else {
+    let Some(records) = records else {
         errors.push(field(
             "stop_id",
             "no_records",
-            "No simulated records exist for this stop.",
+            "There are no records to check for this stop.",
         ));
         return;
     };
@@ -290,7 +323,7 @@ fn approve(
             errors.push(field(
                 "terms.start",
                 "terms_mismatch",
-                "These hours don’t match the simulated terms record.",
+                "These hours don’t match the record you’re confirming.",
             ));
         }
     }
@@ -305,7 +338,7 @@ fn approve(
             errors.push(field(
                 "terms.expires",
                 "beyond_record",
-                "The simulated terms record lapses before this time.",
+                "The record lapses before this time.",
             ));
         }
     }
