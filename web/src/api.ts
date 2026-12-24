@@ -1,4 +1,16 @@
-import type { Accepted, Draft, FieldError, Form, Plan, Queue, Scenario, Session } from "./types";
+import type {
+  Accepted,
+  Destination,
+  Draft,
+  FieldError,
+  HostMessage,
+  Message,
+  Plan,
+  Queue,
+  Session,
+  Suggestion,
+  Trip,
+} from "./types";
 
 const TIMEOUT_MS = 12_000;
 
@@ -57,39 +69,27 @@ async function call<T>(path: string, options: Options = {}): Promise<T> {
   return data as T;
 }
 
-/** Whole numbers go as numbers. Anything else goes as typed, to be refused. */
-function metres(text: string): number | string {
-  const trimmed = text.trim();
-  return /^\d{1,9}$/.test(trimmed) ? Number(trimmed) : trimmed;
-}
+type Request = { graph_id: string; date: string; trip: Trip };
+
+const post = <T>(path: string, body: unknown, options: Options = {}) =>
+  call<T>(path, { ...options, method: "POST", body });
 
 export const api = {
-  scenario: () => call<Scenario>("/scenario"),
-  plan: (graphId: string, form: Form, signal: AbortSignal) =>
-    call<Plan>("/plan", {
-      method: "POST",
-      signal,
-      body: {
-        graph_id: graphId,
-        date: form.date,
-        trip: {
-          from: form.from,
-          to: form.to,
-          out: form.out,
-          back: form.back,
-          max_gap_m: metres(form.maxGap),
-          budget_m: form.budget.trim() === "" ? null : metres(form.budget),
-          avoid_stairs: form.avoidStairs,
-          skip_stops: form.skip,
-        },
-      },
-    }),
+  destinations: () =>
+    call<{ destinations: Destination[] }>("/destinations").then((body) => body.destinations),
+  plan: (request: Request, signal: AbortSignal) => post<Plan>("/plan", request, { signal }),
+  suggest: (request: Request, signal: AbortSignal) =>
+    post<{ options: Suggestion[] }>("/suggest", request, { signal }).then((body) => body.options),
+  sendMessage: (message: HostMessage) => post<{ received: true }>("/messages", message),
   session: () => call<Session>("/session"),
-  signIn: (secret: string) => call<Session>("/session", { method: "POST", body: { secret } }),
+  signIn: (secret: string) => post<Session>("/session", { secret }),
   signOut: (csrf: string) => call<null>("/session", { method: "DELETE", csrf }),
-  queue: () => call<Queue>("/review/offers"),
+  queue: (graphId: string) =>
+    call<Queue>(`/review/offers?graph_id=${encodeURIComponent(graphId)}`),
+  messages: () => call<{ messages: Message[] }>("/review/messages").then((body) => body.messages),
+  closeMessage: (csrf: string, id: number) =>
+    post<null>("/review/messages/done", { id }, { csrf }),
   draft: (csrf: string, body: unknown, signal: AbortSignal) =>
-    call<Draft>("/draft", { method: "POST", csrf, body, signal }),
-  review: (csrf: string, body: unknown) =>
-    call<Accepted>("/review", { method: "POST", csrf, body }),
+    post<Draft>("/draft", body, { csrf, signal }),
+  review: (csrf: string, body: unknown) => post<Accepted>("/review", body, { csrf }),
 };
