@@ -161,3 +161,19 @@ fn s05_approved_tailor_fits_exactly() {
     assert_eq!(plan.back.as_ref().unwrap().total, mm(260));
     assert_eq!(plan.depends_on, ["B", "T"]);
 }
+
+#[test]
+fn s06_one_metre_under_is_reported() {
+    let plan = solve(
+        &approved(),
+        &Trip {
+            max_gap: mm(139),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::OverGap, ("G>B>P", 130), ("P>T>G", 140), 500, 1)
+    );
+}
