@@ -65,3 +65,11 @@ Claude, the coding assistant, wrote and labelled both the training and the held-
 ```powershell
 cargo run --locked -- evaluate --input fixtures/heldout-synthetic.jsonl --output var/evaluation.json
 ```
+
+## Architecture
+
+- `src/domain/`: pure Rust. Fixture import, validation, seat eligibility, the two-way solver and the review state matrix.
+- `src/store.rs`: SQLite. One snapshot per plan; revision, decision and audit row commit together.
+- `src/draft/`: advisory model adapters. They have no access to the store.
+- `src/http/`: Axum routes, sessions, CSRF and Origin checks, and the static build, all on one origin.
+- `web/`: React and TypeScript. It never decides whether a route fits.
