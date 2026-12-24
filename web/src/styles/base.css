@@ -3,6 +3,14 @@
 *::after {
   box-sizing: border-box;
 }
+/* No scroll bar is drawn anywhere; wheel, touch and keys still scroll. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
 body {
   margin: 0;
   background: var(--ground);
