@@ -87,3 +87,10 @@ npm --prefix web run test:e2e
 ```
 
 Browser tests need `cargo build`, a web build, and `npx playwright install chromium` inside `web/`. Each worker uses its own temporary store, never yours. Tested on Windows 11 with Rust 1.100.1, Node 24.15.0, npm 11.12.1 and Playwright 1.66.1 (Chromium).
+
+## Privacy and limits
+
+- Submitted trips aren't stored or logged. Logs hold the route template, status, duration and a random ID.
+- Host messages stay in the coordinator's tab. In `gemini` mode the text goes to Google, so remove personal details first.
+- One corridor, one day, one local coordinator role. A public deployment needs HTTPS and real authentication.
+- A result covers a reviewed list of paths. It can't promise an empty seat, access or safety.
