@@ -93,3 +93,81 @@ main:focus,
   color: var(--ink-muted);
   font-size: var(--text-sm);
 }
+
+/* Page frame */
+.skip-link {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  padding: var(--s3) var(--s4);
+  background: var(--primary);
+  color: var(--canvas);
+  transform: translateY(-110%);
+}
+.skip-link:focus {
+  transform: none;
+  color: var(--canvas);
+}
+.top-nav {
+  border-bottom: 1px solid var(--hairline);
+}
+.top-nav .wrap,
+.top-nav nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.top-nav .wrap {
+  justify-content: space-between;
+}
+.top-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.top-nav nav a {
+  padding-inline: var(--s3);
+  border-bottom: 2px solid transparent;
+}
+.top-nav nav a:hover {
+  background: var(--surface-1);
+  color: var(--ink);
+}
+.top-nav nav a[aria-current] {
+  border-bottom-color: var(--primary);
+  color: var(--ink);
+}
+.top-nav .wordmark {
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 600;
+}
+.simulation {
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--text-sm);
+}
+.simulation .wrap {
+  padding-block: var(--s2);
+}
+main {
+  padding-block: var(--s6) var(--s8);
+}
+.footer {
+  padding-block: var(--s7);
+  background: var(--inverse);
+  color: var(--inverse-muted);
+}
+.footer p {
+  max-width: 44rem;
+}
+.footer p + p {
+  margin-top: var(--s3);
+}
+.footer .footer-title {
+  color: var(--inverse-ink);
+}
