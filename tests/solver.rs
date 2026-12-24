@@ -101,3 +101,20 @@ fn s01_reset_warns_about_the_return() {
     );
     assert!(plan.depends_on.is_empty());
 }
+
+#[test]
+fn s02_earlier_return_fits_through_bakery() {
+    let plan = solve(
+        &seed(),
+        &Trip {
+            back: win("10:30", "10:45"),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::Fits, ("G>B>P", 130), ("P>B>G", 130), 480, 0)
+    );
+    assert_eq!(plan.depends_on, ["B"]);
+}
