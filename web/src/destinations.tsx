@@ -12,6 +12,8 @@ import type { Destination } from "./types";
 
 type Value = {
   destinations: Destination[] | null;
+  /** False where no coordinator is set up to read what a shop sends. */
+  takesMessages: boolean;
   error: string | null;
   refresh: () => Promise<void>;
 };
@@ -21,11 +23,14 @@ const Context = createContext<Value | null>(null);
 /** The places you can go and the seats confirmed right now. */
 export function DestinationsProvider({ children }: { children: ReactNode }) {
   const [destinations, setDestinations] = useState<Destination[] | null>(null);
+  const [takesMessages, setTakesMessages] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      setDestinations(await api.destinations());
+      const latest = await api.destinations();
+      setDestinations(latest.destinations);
+      setTakesMessages(latest.takes_messages);
       setError(null);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Something went wrong.");
@@ -41,7 +46,7 @@ export function DestinationsProvider({ children }: { children: ReactNode }) {
     return onRecheck(() => void refresh());
   }, [refresh]);
 
-  return <Context value={{ destinations, error, refresh }}>{children}</Context>;
+  return <Context value={{ destinations, takesMessages, error, refresh }}>{children}</Context>;
 }
 
 export function useDestinations(): Value {
