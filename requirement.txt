@@ -1,0 +1,108 @@
+RestRelay
+Development requirements | ForgeHacks December 2026 | AI for Social Good
+Plan the walk home, too.
+
+START HERE
+
+This is a human-readable engineering contract for Claude and the development team.
+Read implementation.md for behavior, todo.md for order and design.md for visuals.
+Create Cargo.toml and web/package.json in the project when implementing. Resolve
+compatible versions, commit Cargo.lock and web/package-lock.json and record the
+actual toolchain used. Do not pass this document to a package manager.
+
+Use Rust for the server, route engine, data validation, SQLite access, model
+adapter, evaluation CLI, fixture loader, reset tool and backend tests. Use no
+Python, pip, FastAPI, Python scripts, notebooks or Python-based model service.
+Keep React and TypeScript for the browser as in the supplied RestRelay brief.
+Claude is the coding agent. The in-app model is a separate, replaceable service.
+
+PRODUCT CONTRACT
+
+R01  An anonymous walker chooses supported public landmarks, local date, two
+     walking windows, longest preferred continuous walk in metres, optional
+     round-trip distance budget, stairs preference and places to skip.
+R02  Check directed paths independently for each leg. Use one graph snapshot.
+     Require checked edges and a known rest during the destination visit.
+R03  Only a reviewed, permitted, free, undisputed seat that covers the whole
+     leg can reset the continuous distance. Check date, expiry and exclusions.
+R04  Count the last stretch. Rank complete pairs deterministically. Explain
+     over_gap, over_budget, unknown_turnaround and no_checked_path distinctly.
+     Never fill missing measurements with zero. Show both limits when both fail.
+R05  Give leg-by-leg distances, stretch endpoints, rest details, reliance on
+     individual hosts, freshness and a next action. Allow earlier return, skip,
+     undo, manual recheck and print. Keep a complete text alternative to graphics.
+R06  Clearly label the simulated Gate to Pharmacy example on every surface.
+     At reset the 140 m target yields 130 m out and 220 m back, 80 m over.
+     A 10:30 return works through Bakery. Approving Tailor with independent
+     permission gives 130 m out, 140 m back and 500 m total at the original times.
+     Withdrawal must restore the original warning on recheck.
+R07  A coordinator can request a structured draft from a redacted note, inspect
+     quotes, correct terms, confirm separate listing permission and record a
+     decision. Inference cannot change any public record. Manual controls work
+     through provider errors. Show the actual inference mode.
+R08  Protect reviewer access, reject stale edits, record decisions atomically
+     and keep reset local to the simulated dataset. Make rechecks reliable
+     across tabs and mark unverifiable results stale.
+R09  Follow the supplied IBM visual reference. Use Plex Sans, square corners,
+     thin rules and one blue accent. Walker text starts at 18 px. Interactive
+     targets are at least 48 by 48 CSS px. Support keyboard, 320 px width,
+     200% zoom, text status and readable monochrome print.
+R10  Keep personal contact data, raw notes, secrets and field records private.
+     Do not retain walker requests, ask for a diagnosis or promise an empty seat.
+     No geolocation, account, voice, image upload or citywide routing is needed.
+R11  Demonstrate real inference on synthetic or authorised redacted examples.
+     Measure 18 unseen notes separately and report counts and errors honestly.
+     Never present manual entry, mocks or coding assistance as product inference.
+R12  Provide reproducible setup, a reset command, tests, documentation of data
+     origins and limits, a public demo video and code accessible to judges.
+
+BUILD INPUTS
+
+- Stable Rust toolchain supporting edition 2024, Cargo, rustfmt and Clippy.
+  Use a compatible native linker and C toolchain for bundled SQLite.
+- Node.js LTS compatible with the selected Vite release and npm for web tools.
+  Git, a modern browser, and a writable private data directory.
+- One Rust package named restrelay, with a library plus a CLI/server binary.
+  Use axum, tokio, tower-http, serde, serde_json, chrono, chrono-tz, rusqlite
+  with bundled SQLite, reqwest with JSON and TLS, thiserror, tracing and
+  tracing-subscriber. Use established session, cookie and random-token libraries.
+  Add clap for commands and dotenvy for local configuration if useful.
+- Dev dependencies as needed include tower with util, http-body-util, tempfile,
+  proptest and an HTTP stub such as wiremock. Tests run without a provider key.
+- Browser packages include react, react-dom, typescript, vite, the React plugin,
+  React type definitions and locally bundled IBM Plex Sans with license.
+  Use plain CSS custom properties. Test with Vitest, Testing Library, jsdom,
+  Playwright and axe integration. Only add packages the implementation uses.
+- Persistent state is SQLite plus the versioned fixture in implementation.md.
+  One origin serves the static build and API. No cloud account required for
+  manual mode. For live extraction, configure a permitted Gemini model and
+  server-only key. A trained Rust fallback is optional if live extraction works.
+
+LOCAL CONFIGURATION CONTRACT
+
+Create .env.example with empty secret values. The following defaults are for
+a local fictional demo only. Reject unsafe combinations at startup.
+
+RESTRELAY_BIND=127.0.0.1:8080
+RESTRELAY_ORIGIN=http://127.0.0.1:8080
+RESTRELAY_MODE=simulation
+RESTRELAY_DB=var/simulation.sqlite3
+RESTRELAY_WEB=web/dist
+RESTRELAY_REVIEWER_SECRET=
+RESTRELAY_DRAFT_MODE=manual
+GEMINI_MODEL=
+GEMINI_API_KEY=
+
+An empty reviewer secret disables sign-in. Supply a strong local value privately.
+For live extraction set RESTRELAY_DRAFT_MODE=gemini and supply both Gemini values.
+With missing credentials, keep planning and manual review available and surface
+the degraded mode to reviewers. Never expose keys through VITE_ variables.
+
+DELIVERY BOUNDARY
+
+Build and test the simulated workflow first. Fieldwork, human consent, real model
+evaluation and publication require actual evidence or action by the team. Mark
+unperformed work pending. Never invent host or employee identities, testimonials,
+field distances, participant counts, benchmark results or submission receipts.
+Defer extra corridors, translation, optional map tiles and visual embellishments
+before cutting the two-way solver, review controls, accessibility or test coverage.
