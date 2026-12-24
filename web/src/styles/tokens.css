@@ -1,0 +1,38 @@
+/* From design.md. Marketing sizes are raised to 18px for walker text. */
+:root {
+  --primary: #0f62fe;
+  --primary-hover: #0050e6;
+  --primary-pressed: #002d9c;
+  --link-hover: #0043ce;
+  --ink: #161616;
+  --ink-muted: #525252;
+  --canvas: #ffffff;
+  --surface-1: #f4f4f4;
+  --surface-2: #e0e0e0;
+  --hairline: #e0e0e0;
+  /* 3:1 on both white and surface-1, for control boundaries. */
+  --control-line: #767676;
+  --inverse: #161616;
+  --inverse-ink: #ffffff;
+  --inverse-muted: #c6c6c6;
+  --success: #24a148;
+  --warning: #f1c21b;
+  --error: #da1e28;
+
+  --font: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --text-sm: 1rem;
+  --text: 1.125rem;
+  --text-subhead: 1.25rem;
+  --text-card: 1.5rem;
+  --text-headline: 2rem;
+  --text-display: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4rem;
+}
