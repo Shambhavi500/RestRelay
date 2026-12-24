@@ -111,5 +111,5 @@ Append evidence as tasks are completed. Keep private values out of this file. Wh
 | F1–F3, F5–F7 | web/src/planner.test.tsx, web/e2e | fmt, clippy -D warnings, cargo test, typecheck, vitest, build, Playwright | 50 Rust, 5 component and 18 browser tests passed. Replay ran twice from reset. Log scan found no private text | None |
 | F4 | axe, keyboard paths, target size and one-page print checked automatically | npm run test:e2e | Open: no screen reader or physical printer was used | A person tests with NVDA and a monochrome printer |
 | G2 | Local mode, restrelay-intent-nb-1 | restrelay evaluate | 16 of 18 intents, 1 abstention, 1 of 6 restrictions missed, times unsupported | Repeat in gemini mode with independent labels |
-| H1 | README.md | Read through | Open: team names, roles and video link missing | Team to add |
+| H1 | README.md | Read through | Team names added. Open: roles and video link missing | Team to add |
 | H2 | Fresh clone from GitHub | npm ci, build, typecheck, vitest; cargo test --locked --all-targets | 50 Rust and 5 component tests passed with no .env or key. Browser suite not repeated in the clone | None |
