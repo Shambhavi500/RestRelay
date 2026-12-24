@@ -287,3 +287,55 @@ async fn approve_and_withdraw_replay_with_restart() {
         StatusCode::UNAUTHORIZED
     );
 }
+
+#[tokio::test]
+async fn a01_unauthorised_mutations_change_nothing() {
+    let demo = Demo::new();
+    let before = demo.fingerprint();
+    let login = demo.sign_in().await;
+    let epoch = demo.offers(&login).await["epoch"].clone();
+    let body = approval(&epoch, 1);
+    let send = |cookie: &str, origin: Option<&str>, csrf: Option<&str>| {
+        let mut request = Request::post("/review")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::COOKIE, cookie)
+            .header("x-role", "coordinator");
+        if let Some(origin) = origin {
+            request = request.header(header::ORIGIN, origin);
+        }
+        if let Some(csrf) = csrf {
+            request = request.header("x-csrf-token", csrf);
+        }
+        demo.send(request.body(Body::from(body.to_string())).unwrap())
+    };
+    let (cookie, csrf) = (login.cookie.as_str(), login.csrf.as_str());
+    assert_eq!(send("", Some(ORIGIN), None).await.status, 401);
+    assert_eq!(
+        send("restrelay_session=forged", Some(ORIGIN), Some(csrf))
+            .await
+            .status,
+        401
+    );
+    assert_eq!(
+        send(cookie, Some("http://evil.example"), Some(csrf))
+            .await
+            .status,
+        403
+    );
+    assert_eq!(send(cookie, None, Some(csrf)).await.status, 403);
+    assert_eq!(send(cookie, Some(ORIGIN), None).await.status, 403);
+    assert_eq!(send(cookie, Some(ORIGIN), Some("wrong")).await.status, 403);
+
+    demo.clock.advance(Duration::minutes(31));
+    assert_eq!(send(cookie, Some(ORIGIN), Some(csrf)).await.status, 401);
+    assert_eq!(demo.fingerprint(), before);
+
+    // Activity extends the idle limit but not the two-hour limit.
+    let login = demo.sign_in().await;
+    for _ in 0..5 {
+        demo.clock.advance(Duration::minutes(23));
+        assert_eq!(demo.get("/session", &login).await.status, 200);
+    }
+    demo.clock.advance(Duration::minutes(6));
+    assert_eq!(demo.get("/session", &login).await.status, 401);
+}
