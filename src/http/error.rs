@@ -120,6 +120,14 @@ impl From<StoreError> for ApiError {
             } => ApiError::fields(fields),
             StoreError::UnknownGraph => ApiError::not_found("This trip area isn’t available."),
             StoreError::UnknownStop => ApiError::not_found("This stop isn’t available."),
+            StoreError::UnknownMessage => {
+                ApiError::not_found("This message has already been dealt with.")
+            }
+            StoreError::InboxFull => ApiError::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "inbox_full",
+                "Too many messages are waiting. Try again later.",
+            ),
             StoreError::Busy => ApiError::new(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "busy",
