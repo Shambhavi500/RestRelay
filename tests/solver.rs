@@ -394,3 +394,13 @@ fn s18_neither_limit_can_be_met() {
         plan.reason
     );
 }
+
+#[test]
+fn s19_a_waypoint_alone_never_resets_the_gap() {
+    let path = Path::new(vec!["P".into(), "B".into(), "G".into()]);
+    let trip = trip();
+    let score = score_path(&path, &trip.back, &seed(), &trip).unwrap();
+    assert_eq!(score.stretches.len(), 1);
+    assert_eq!(score.largest.length, mm(240));
+    assert!(score.used.is_empty());
+}
