@@ -3,7 +3,8 @@
 use super::{AppState, error::ApiError, parse};
 use crate::domain::fixture::PHARMACY_ID;
 use crate::domain::request::{PlanRequest, validate};
-use crate::domain::solver::{direct_length, solve};
+use crate::domain::solver::{DomainError, direct_length, solve};
+use crate::domain::suggest::alternatives;
 use crate::domain::types::*;
 use axum::{
     Json,
@@ -15,6 +16,7 @@ use chrono::{NaiveTime, SecondsFormat, TimeZone};
 use serde_json::{Map, Value, json};
 
 const RECHECK_AFTER_S: u64 = 30;
+const BASIS: &str = "Simulated host confirmation";
 
 pub async fn health(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
     state.store.graph(PHARMACY_ID).await?;
@@ -46,6 +48,84 @@ pub async fn scenario(State(state): State<AppState>) -> Result<Json<Value>, ApiE
     })))
 }
 
+/// Every destination, with the seats that are confirmed right now.
+pub async fn destinations(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    let views = state.store.graphs().await?;
+    let areas: Vec<Value> = views
+        .iter()
+        .map(|view| {
+            let snapshot = &view.snapshot;
+            let topology = &snapshot.topology;
+            let place = |id: &str| json!({"id": id, "label": topology.label(id)});
+            let seats: Vec<Value> = snapshot
+                .offers
+                .iter()
+                .filter(|offer| snapshot.is_public(&offer.stop))
+                .map(|offer| {
+                    json!({
+                        "stop": offer.stop,
+                        "label": topology.label(&offer.stop),
+                        "start": offer.start.map(Minute::hhmm),
+                        "end": offer.end.map(Minute::hhmm),
+                        "expires": offer.expires.map(Minute::hhmm),
+                        "basis": BASIS,
+                    })
+                })
+                .collect();
+            json!({
+                "graph_id": topology.graph_id,
+                "epoch": snapshot.epoch,
+                "revision": snapshot.revision,
+                "zone": topology.zone.name(),
+                "date": topology.date.to_string(),
+                "clock": snapshot.now.hhmm(),
+                "from": place(&topology.from),
+                "to": place(&topology.to),
+                "seats": seats,
+                "default_trip": view.default_trip,
+            })
+        })
+        .collect();
+    Ok(Json(json!({"mode": "simulation", "destinations": areas})))
+}
+
+fn solver_failed(error: DomainError) -> ApiError {
+    tracing::error!(%error, "solver failure");
+    ApiError::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "unexpected",
+        "Something went wrong on our side. Try again.",
+    )
+}
+
+/// Times at which the same trip would fit. The request is answered, not kept.
+pub async fn suggest(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Result<Bytes, BytesRejection>,
+) -> Result<Json<Value>, ApiError> {
+    let request: PlanRequest = parse(&headers, body)?;
+    let snapshot = state.store.graph(&request.graph_id).await?.snapshot;
+    let trip = validate(&request, &snapshot.topology).map_err(ApiError::fields)?;
+    let options: Vec<Value> = alternatives(&snapshot, &trip)
+        .map_err(solver_failed)?
+        .into_iter()
+        .map(|option| {
+            json!({
+                "change": option.change,
+                "out": option.out.pair(),
+                "back": option.back.pair(),
+                "total_m": option.total.metres(),
+            })
+        })
+        .collect();
+    Ok(Json(json!({
+        "epoch": snapshot.epoch,
+        "revision": snapshot.revision,
+        "options": options,
+    })))
+}
+
 pub async fn plan(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -54,14 +134,7 @@ pub async fn plan(
     let request: PlanRequest = parse(&headers, body)?;
     let snapshot = state.store.graph(&request.graph_id).await?.snapshot;
     let trip = validate(&request, &snapshot.topology).map_err(ApiError::fields)?;
-    let plan = solve(&snapshot, &trip).map_err(|error| {
-        tracing::error!(%error, "solver failure");
-        ApiError::new(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "unexpected",
-            "Something went wrong on our side. Try again.",
-        )
-    })?;
+    let plan = solve(&snapshot, &trip).map_err(solver_failed)?;
 
     let public = PublicNames::new(&snapshot);
     let metres = |value: Option<Mm>| value.map(Mm::metres);
@@ -160,7 +233,7 @@ impl<'a> PublicNames<'a> {
                     "start": seat.window.start.hhmm(),
                     "end": seat.window.end.hhmm(),
                     "expires": seat.expires.hhmm(),
-                    "basis": "Simulated host confirmation",
+                    "basis": BASIS,
                 })
             })
             .collect();
