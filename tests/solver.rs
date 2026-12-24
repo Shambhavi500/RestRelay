@@ -177,3 +177,23 @@ fn s06_one_metre_under_is_reported() {
         expect(Status::OverGap, ("G>B>P", 130), ("P>T>G", 140), 500, 1)
     );
 }
+
+#[test]
+fn s07_budget_one_metre_short() {
+    let plan = solve(
+        &approved(),
+        &Trip {
+            budget: Some(mm(499)),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(plan.status, Status::OverBudget);
+    assert_eq!(plan.total, Some(mm(500)));
+    assert_eq!(plan.budget_excess, Some(mm(1)));
+    assert_eq!(plan.excess, Some(mm(0)));
+    assert_eq!(
+        plan.reason,
+        "The shortest option with enough breaks is 500 m. Your total limit is 499 m."
+    );
+}
