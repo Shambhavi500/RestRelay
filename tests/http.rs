@@ -695,3 +695,17 @@ async fn u05_public_responses_hold_nothing_private() {
         }
     }
 }
+
+/// U06: skipping a place that is later withdrawn stays valid and turns generic.
+#[tokio::test]
+async fn u06_skip_survives_withdrawal() {
+    let demo = Demo::new();
+    let login = demo.sign_in().await;
+    let epoch = demo.offers(&login).await["epoch"].clone();
+    demo.post("/review", &login, &approval(&epoch, 1)).await;
+    demo.decide(&login, "T", "withdraw", "host_requested").await;
+    let skipped = demo.plan(|b| b["trip"]["skip_stops"] = json!(["T"])).await;
+    assert_eq!(skipped.status, 200);
+    assert_eq!(skipped.body["total_m"], 460);
+    assert!(!skipped.text.to_lowercase().contains("tailor"));
+}
