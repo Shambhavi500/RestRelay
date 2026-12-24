@@ -130,3 +130,16 @@ test("U01 only the newest answer is ever shown", async () => {
   expect(screen.getByRole("heading", { level: 2, name: /^Previous answer:\s*Both walks fit/ }))
     .toBeVisible();
 });
+
+test("U01 a background check that finishes late cannot replace a newer answer", async () => {
+  await start();
+  act(() => void window.dispatchEvent(new Event("focus")));
+  await waitFor(() => expect(plans).toHaveLength(2));
+  await submit("220");
+  await waitFor(() => expect(plans).toHaveLength(3));
+  await act(async () => plans[2]!.reply(answer(220)));
+  await screen.findByRole("heading", { name: named("Both walks fit your 220 m preference.") });
+  await act(async () => plans[1]!.reply(answer(140)));
+  expect(screen.getByRole("heading", { name: named("Both walks fit your 220 m preference.") }))
+    .toBeVisible();
+});
