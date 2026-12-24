@@ -204,3 +204,11 @@ cargo run --locked -- reset-demo --confirm simulation
 
 ![The walk home at 11:30 with a seat at the tailor](docs/images/walk-home-seat.png)
 
+## Live site
+
+**<https://restrelay.vercel.app>** runs on Vercel. The pages come from its network, and the same Rust server answers as a function.
+
+Planning, places to sit, printing, reading aloud and text size all work there. **Offering a seat and the coordinator's side are switched off on the live site.** Vercel runs several copies of the server, each with its own short-lived disk, so a decision made on one copy would be missing on the others. Run RestRelay on your computer to see the whole story.
+
+Where we left the original plan, and why: [docs/decisions.md](docs/decisions.md).
+
