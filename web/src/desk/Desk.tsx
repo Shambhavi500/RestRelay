@@ -321,6 +321,7 @@ function SignIn(props: {
   notice: string | null;
   onSignedIn: (session: Session) => Promise<void>;
 }) {
+  const { takesMessages } = useDestinations();
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -339,6 +340,17 @@ function SignIn(props: {
     }
   };
 
+  if (!takesMessages) {
+    return (
+      <Page title="Coordinator sign-in">
+        <Heading>There is no coordinator here yet.</Heading>
+        <p className="lead">Nobody can sign in on this site. You can still plan a walk.</p>
+        <ButtonLink to="/trip/where" tone="main" icon="walk">
+          Plan my trip
+        </ButtonLink>
+      </Page>
+    );
+  }
   return (
     <Page title="Coordinator sign-in">
       <Heading>Coordinator sign-in</Heading>
