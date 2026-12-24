@@ -76,3 +76,26 @@ test("U02 a separate walker notices changes on focus without tab events", async 
   // The unsent edit survives the background refresh.
   await expect(walker.getByLabel("Longest walk between seats")).toHaveValue("150");
 });
+
+test("U06 a skipped seat that is withdrawn stays skipped without its name", async ({
+  browser,
+  page,
+  demo,
+}) => {
+  await demo.signIn(page);
+  await approveTailor(page);
+  await expect(page.getByText("Tailor is now approved.")).toBeVisible();
+  const walker = await demo.isolated(browser);
+  await walker.goto(demo.origin);
+  await walker.getByRole("button", { name: "Tailor seat details" }).click();
+  await walker.getByRole("button", { name: "Skip this place Tailor" }).click();
+  await expectVerdict(walker, WARNING);
+  await withdrawTailor(page);
+  await expect(page.getByText("Tailor is now withdrawn.")).toBeVisible();
+  await walker.getByRole("button", { name: "Check again" }).click();
+  await expect(walker.getByText("Previously skipped place is skipped")).toBeVisible();
+  await expect(walker.locator("body")).not.toContainText(/tailor/i);
+  await walker.getByRole("button", { name: /Use this place again/ }).click();
+  await expect(walker.getByText("Previously skipped place")).toHaveCount(0);
+  await expectVerdict(walker, WARNING);
+});
