@@ -1,0 +1,95 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: var(--s4);
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 var(--text) / 1.5 var(--font);
+  letter-spacing: 0.01rem;
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+blockquote {
+  margin: 0;
+}
+h1 {
+  font-size: var(--text-display);
+  font-weight: 300;
+  line-height: 1.17;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: var(--text-headline);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+h3 {
+  font-size: var(--text-card);
+  font-weight: 400;
+  line-height: 1.33;
+  letter-spacing: 0;
+}
+h4 {
+  font-size: var(--text);
+  font-weight: 600;
+}
+strong,
+b {
+  font-weight: 600;
+}
+a {
+  color: var(--primary);
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: var(--link-hover);
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+main:focus,
+[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.print-only {
+  display: none;
+}
+.wrap {
+  display: block;
+  max-width: 99rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+.narrow {
+  max-width: 40rem;
+}
+.hint {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
