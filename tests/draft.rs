@@ -122,3 +122,25 @@ fn m01_wrong_meanings_become_questions() {
     assert_eq!((proposal.start, proposal.end), (None, None));
     assert_eq!(warnings, ["competing_times"]);
 }
+
+#[test]
+fn m03_unicode_offsets() {
+    let note = format!("🪑🙂 {CLEAR}");
+    let (proposal, _) = payload(&clear_payload().to_string(), &note, &context()).unwrap();
+    // Two emoji take four UTF-16 units, plus a space and "On ".
+    let date = proposal
+        .evidence
+        .iter()
+        .find(|q| q.field == "date")
+        .unwrap();
+    assert_eq!(date.range, Some([8, 24]));
+
+    let repeated = format!("{CLEAR} Yes, from 11 am.");
+    let (proposal, _) = payload(&clear_payload().to_string(), &repeated, &context()).unwrap();
+    let start = proposal
+        .evidence
+        .iter()
+        .find(|q| q.field == "start")
+        .unwrap();
+    assert_eq!((start.quote.as_str(), start.range), ("11 am", None));
+}
