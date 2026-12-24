@@ -157,3 +157,29 @@ test("U05 nothing private reaches storage, addresses or the public bundle", asyn
   await expect(page.getByText("You’re signed out.")).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Tailor");
 });
+
+test("E7 slow reading never blocks a decision, and late suggestions are dropped", async ({
+  page,
+  demo,
+}) => {
+  await demo.signIn(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/draft", async (route) => {
+    await held;
+    await route.continue().catch(() => undefined);
+  });
+  let reviews = 0;
+  page.on("request", (r) => r.url().endsWith("/review") && reviews++);
+  await page.getByRole("button", { name: "Review Tailor" }).click();
+  await page.getByRole("button", { name: "Conditional example" }).click();
+  await page.getByRole("button", { name: "Extract terms" }).click();
+  await expect(page.getByRole("button", { name: "Reading the message…" })).toBeDisabled();
+  await page.getByRole("button", { name: "Withdraw Tailor" }).click();
+  await page.getByRole("button", { name: "Confirm: withdraw" }).dblclick();
+  await expect(page.getByText("Tailor is now withdrawn.")).toBeVisible();
+  release();
+  await page.getByRole("button", { name: "Review Tailor" }).click();
+  await expect(page.getByText("Suggestion only")).toHaveCount(0);
+  expect(reviews).toBe(1);
+});
