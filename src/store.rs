@@ -1,10 +1,11 @@
 //! SQLite persistence: coherent snapshots, guarded review writes, local reset.
 
 use crate::clock::random_token;
-use crate::domain::fixture::{
-    Fixture, FixtureError, PHARMACY_ID, PHARMACY_JSON, RawGraph, RawTrip,
+use crate::domain::fixture::{AREAS, Fixture, FixtureError, PHARMACY_ID, RawGraph, RawTrip};
+use crate::domain::review::{
+    Action, Decline, HostOffer, Records, ReviewRequest, cited_message, decide, host_records,
+    records,
 };
-use crate::domain::review::{Action, Decline, Records, ReviewRequest, decide, records};
 use crate::domain::types::*;
 use chrono::{DateTime, SecondsFormat, Utc};
 use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params};
@@ -15,6 +16,9 @@ use std::time::Duration;
 use thiserror::Error;
 
 const MIGRATION_1: &str = include_str!("../migrations/001_init.sql");
+const MIGRATION_2: &str = include_str!("../migrations/002_messages.sql");
+/// Waiting messages the store will hold before it asks hosts to try later.
+const MAX_OPEN_MESSAGES: u32 = 50;
 pub const REVIEWER_ID: &str = "sim-coordinator";
 
 #[derive(Debug, Error)]
@@ -31,6 +35,10 @@ pub enum StoreError {
     UnknownGraph,
     #[error("unknown stop")]
     UnknownStop,
+    #[error("unknown message")]
+    UnknownMessage,
+    #[error("too many messages are waiting")]
+    InboxFull,
     #[error("the store is busy")]
     Busy,
     #[error("storage failure: {0}")]
@@ -92,6 +100,24 @@ pub struct Accepted {
     pub state: OfferState,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MessageKind {
+    Offer(Window),
+    Remove,
+}
+
+/// A message waiting for the coordinator. `place` is empty when the shop's
+/// name matches no stop on a checked walk.
+#[derive(Clone, Debug)]
+pub struct Message {
+    pub id: i64,
+    pub shop: String,
+    pub kind: MessageKind,
+    pub place: Option<(String, NodeId)>,
+    pub records: Option<Records>,
+    pub recorded_utc: String,
+}
+
 #[derive(Clone)]
 pub struct Store {
     connection: Arc<Mutex<Connection>>,
@@ -103,33 +129,23 @@ impl Store {
     pub fn open(path: &FilePath) -> Result<Store> {
         let mut connection = connect(path)?;
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let version: u32 = tx.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-        match version {
-            0 => {
-                tx.execute_batch(MIGRATION_1)?;
-                tx.pragma_update(None, "user_version", 1)?;
-            }
-            1 => {}
-            other => {
-                return Err(StoreError::Corrupt(format!(
-                    "unknown schema version {other}"
-                )));
-            }
-        }
-        let stored: Option<String> = tx
-            .query_row(
-                "SELECT fixture_version FROM graphs WHERE graph_id = ?1",
-                [PHARMACY_ID],
-                |row| row.get(0),
-            )
-            .optional()?;
-        match stored {
-            None => seed(&tx)?,
-            Some(version) if version == fixture_version() => {}
-            Some(_) => {
-                return Err(StoreError::Corrupt(
-                    "the fixture changed since this store was created; run reset-demo".into(),
-                ));
+        migrate(&tx)?;
+        for (id, json) in AREAS {
+            let stored: Option<String> = tx
+                .query_row(
+                    "SELECT fixture_version FROM graphs WHERE graph_id = ?1",
+                    [id],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            match stored {
+                None => seed(&tx, id)?,
+                Some(version) if version == fixture_version(id, json) => {}
+                Some(_) => {
+                    return Err(StoreError::Corrupt(
+                        "a fixture changed since this store was created; run reset-demo".into(),
+                    ));
+                }
             }
         }
         tx.commit()?;
@@ -166,24 +182,119 @@ impl Store {
         .await
     }
 
-    pub async fn epoch(&self) -> Result<String> {
+    /// Every destination, read together.
+    pub async fn graphs(&self) -> Result<Vec<GraphView>> {
         self.run(|connection| {
-            connection
-                .query_row(
-                    "SELECT epoch FROM graphs WHERE graph_id = ?1",
-                    [PHARMACY_ID],
-                    |row| row.get(0),
-                )
-                .optional()?
-                .ok_or(StoreError::UnknownGraph)
+            let tx = connection.transaction()?;
+            let views = AREAS
+                .iter()
+                .map(|(id, _)| read_graph(&tx, id))
+                .collect::<Result<Vec<_>>>()?;
+            tx.commit()?;
+            Ok(views)
         })
         .await
     }
 
-    pub async fn review_view(&self) -> Result<ReviewView> {
+    /// One marker for the whole data set. A reset renews every destination.
+    pub async fn epoch(&self) -> Result<String> {
+        self.run(|connection| read_epoch(connection)).await
+    }
+
+    /// Keeps a host's message for the coordinator. It changes no public record.
+    pub async fn add_message(
+        &self,
+        shop: String,
+        kind: MessageKind,
+        at: DateTime<Utc>,
+    ) -> Result<()> {
+        self.run(move |connection| {
+            let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let epoch = read_epoch(&tx)?;
+            let waiting: u32 = tx.query_row(
+                "SELECT count(*) FROM messages WHERE epoch = ?1 AND state = 'open'",
+                [&epoch],
+                |row| row.get(0),
+            )?;
+            if waiting >= MAX_OPEN_MESSAGES {
+                return Err(StoreError::InboxFull);
+            }
+            let (graph, stop) = find_shop(&shop)?.unzip();
+            let (name, hours) = match kind {
+                MessageKind::Offer(hours) => ("offer", Some(hours)),
+                MessageKind::Remove => ("remove", None),
+            };
+            tx.execute(
+                "INSERT INTO messages
+                   (epoch, graph_id, stop_id, shop, kind, start_min, end_min, state, recorded_utc)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,'open',?8)",
+                params![
+                    epoch,
+                    graph,
+                    stop,
+                    shop,
+                    name,
+                    hours.map(|h| h.start.0),
+                    hours.map(|h| h.end.0),
+                    at.to_rfc3339_opts(SecondsFormat::Secs, true),
+                ],
+            )?;
+            tx.commit()?;
+            Ok(())
+        })
+        .await
+    }
+
+    pub async fn messages(&self) -> Result<Vec<Message>> {
         self.run(|connection| {
             let tx = connection.transaction()?;
-            let snapshot = read_graph(&tx, PHARMACY_ID)?.snapshot;
+            let epoch = read_epoch(&tx)?;
+            let mut messages = tx
+                .prepare(
+                    "SELECT id, shop, kind, start_min, end_min, graph_id, stop_id, recorded_utc
+                     FROM messages WHERE epoch = ?1 AND state = 'open' ORDER BY id",
+                )?
+                .query_map([epoch], read_message)?
+                .collect::<Result<Vec<_>, _>>()?;
+            for message in &mut messages {
+                if let (Some((graph, stop)), MessageKind::Offer(hours)) =
+                    (&message.place, message.kind)
+                {
+                    let topology = read_graph(&tx, graph)?.snapshot.topology;
+                    let offer = HostOffer {
+                        id: message.id,
+                        hours,
+                    };
+                    message.records = Some(host_records(&topology, stop, offer));
+                }
+            }
+            tx.commit()?;
+            Ok(messages)
+        })
+        .await
+    }
+
+    pub async fn close_message(&self, id: i64) -> Result<()> {
+        self.run(move |connection| {
+            let epoch = read_epoch(connection)?;
+            let changed = connection.execute(
+                "UPDATE messages SET state = 'done' WHERE id = ?1 AND epoch = ?2",
+                params![id, epoch],
+            )?;
+            if changed == 1 {
+                Ok(())
+            } else {
+                Err(StoreError::UnknownMessage)
+            }
+        })
+        .await
+    }
+
+    pub async fn review_view(&self, graph_id: &str) -> Result<ReviewView> {
+        let graph_id = graph_id.to_string();
+        self.run(move |connection| {
+            let tx = connection.transaction()?;
+            let snapshot = read_graph(&tx, &graph_id)?.snapshot;
             let mut available = Vec::new();
             for offer in &snapshot.offers {
                 let generation = generation(&tx, &snapshot, &offer.stop)?;
@@ -199,7 +310,7 @@ impl Store {
                      FROM review_events WHERE graph_id = ?1 AND epoch = ?2
                      ORDER BY revision DESC LIMIT 20",
                 )?
-                .query_map(params![PHARMACY_ID, snapshot.epoch], |row| {
+                .query_map(params![graph_id, snapshot.epoch], |row| {
                     Ok(Event {
                         revision: row.get(0)?,
                         stop_id: row.get(1)?,
@@ -233,19 +344,21 @@ impl Store {
             let offer = snapshot
                 .offer(&request.stop_id)
                 .ok_or(StoreError::UnknownStop)?;
-            let generation = generation(&tx, &snapshot, &offer.stop)?;
-            let updated = decide(
-                &request,
-                offer,
-                &snapshot.topology,
-                snapshot.now,
-                generation,
-            )
-            .map_err(|decline| StoreError::Declined {
-                decline,
-                epoch: epoch.clone(),
-                revision,
-            })?;
+            let cited = cited_message(request.evidence_ref.as_deref());
+            let available = match cited {
+                Some(id) => open_offer(&tx, id, &request.graph_id, &offer.stop)?
+                    .map(|sent| host_records(&snapshot.topology, &offer.stop, sent)),
+                None => {
+                    let generation = generation(&tx, &snapshot, &offer.stop)?;
+                    records(&snapshot.topology, &offer.stop, generation)
+                }
+            };
+            let updated = decide(&request, offer, &snapshot.topology, snapshot.now, available)
+                .map_err(|decline| StoreError::Declined {
+                    decline,
+                    epoch: epoch.clone(),
+                    revision,
+                })?;
 
             let changed = tx.execute(
                 "UPDATE graphs SET revision = revision + 1
@@ -294,6 +407,16 @@ impl Store {
                     at.to_rfc3339_opts(SecondsFormat::Secs, true),
                 ],
             )?;
+            // The decision answers the message, so it can't be cited again.
+            if let (Action::Approve, Some(id)) = (request.action, cited) {
+                tx.execute("UPDATE messages SET state = 'done' WHERE id = ?1", [id])?;
+            }
+            if request.action == Action::Withdraw {
+                tx.execute(
+                    "UPDATE messages SET state = 'done' WHERE graph_id = ?1 AND stop_id = ?2",
+                    params![request.graph_id, updated.stop],
+                )?;
+            }
             tx.commit()?;
             Ok(Accepted {
                 graph_id: request.graph_id,
@@ -315,9 +438,28 @@ fn connect(path: &FilePath) -> Result<Connection> {
     Ok(connection)
 }
 
+fn migrate(tx: &Connection) -> Result<()> {
+    let version: u32 = tx.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    match version {
+        0 => {
+            tx.execute_batch(MIGRATION_1)?;
+            tx.execute_batch(MIGRATION_2)?;
+        }
+        1 => tx.execute_batch(MIGRATION_2)?,
+        2 => return Ok(()),
+        other => {
+            return Err(StoreError::Corrupt(format!(
+                "unknown schema version {other}"
+            )));
+        }
+    }
+    tx.pragma_update(None, "user_version", 2)?;
+    Ok(())
+}
+
 /// FNV-1a over the canonical JSON, so whitespace and line endings don't count.
-fn fixture_version() -> String {
-    let canonical = serde_json::from_str::<serde_json::Value>(PHARMACY_JSON)
+fn fixture_version(id: &str, json: &str) -> String {
+    let canonical = serde_json::from_str::<serde_json::Value>(json)
         .map(|value| value.to_string())
         .unwrap_or_default();
     let hash = canonical
@@ -325,24 +467,92 @@ fn fixture_version() -> String {
         .fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| {
             (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
         });
-    format!("pharmacy-{hash:016x}")
+    format!("{id}-{hash:016x}")
 }
 
-fn seed(tx: &Connection) -> Result<()> {
-    let fixture = Fixture::pharmacy()?;
+fn read_epoch(connection: &Connection) -> Result<String> {
+    connection
+        .query_row(
+            "SELECT epoch FROM graphs WHERE graph_id = ?1",
+            [PHARMACY_ID],
+            |row| row.get(0),
+        )
+        .optional()?
+        .ok_or(StoreError::UnknownGraph)
+}
+
+/// Matches a typed shop name to a stop: "the bakery" and "Bakery" are the same.
+fn find_shop(name: &str) -> Result<Option<(String, NodeId)>> {
+    let plain = |text: &str| {
+        let text = text.trim().to_lowercase();
+        text.strip_prefix("the ").unwrap_or(&text).to_string()
+    };
+    for (id, _) in AREAS {
+        let fixture = Fixture::area(id)?;
+        if let Some(offer) = fixture
+            .offers
+            .iter()
+            .find(|offer| plain(&fixture.topology.label(&offer.stop)) == plain(name))
+        {
+            return Ok(Some((id.to_string(), offer.stop.clone())));
+        }
+    }
+    Ok(None)
+}
+
+fn read_message(row: &Row) -> rusqlite::Result<Message> {
+    let hours = match (row.get::<_, Option<u16>>(3)?, row.get::<_, Option<u16>>(4)?) {
+        (Some(start), Some(end)) => Window::new(Minute(start), Minute(end)),
+        _ => None,
+    };
+    Ok(Message {
+        id: row.get(0)?,
+        shop: row.get(1)?,
+        kind: hours.map_or(MessageKind::Remove, MessageKind::Offer),
+        place: row
+            .get::<_, Option<String>>(5)?
+            .zip(row.get::<_, Option<String>>(6)?),
+        records: None,
+        recorded_utc: row.get(7)?,
+    })
+}
+
+/// A waiting offer for exactly this stop, or nothing.
+fn open_offer(tx: &Connection, id: i64, graph: &str, stop: &str) -> Result<Option<HostOffer>> {
+    let message = tx
+        .query_row(
+            "SELECT id, shop, kind, start_min, end_min, graph_id, stop_id, recorded_utc
+             FROM messages
+             WHERE id = ?1 AND graph_id = ?2 AND stop_id = ?3 AND state = 'open'",
+            params![id, graph, stop],
+            read_message,
+        )
+        .optional()?;
+    Ok(message.and_then(|message| match message.kind {
+        MessageKind::Offer(hours) => Some(HostOffer { id, hours }),
+        MessageKind::Remove => None,
+    }))
+}
+
+fn seed(tx: &Connection, id: &str) -> Result<()> {
+    let fixture = Fixture::area(id)?;
+    let (_, json) = AREAS
+        .iter()
+        .find(|(known, _)| *known == id)
+        .ok_or(StoreError::UnknownGraph)?;
     let topology_json =
         serde_json::to_string(&fixture.raw).map_err(|e| StoreError::Corrupt(e.to_string()))?;
     tx.execute(
         "INSERT INTO graphs VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
         params![
-            PHARMACY_ID,
+            id,
             fixture.raw.mode(),
             random_token(),
             fixture.revision,
             fixture.topology.zone.name(),
             fixture.topology.date.to_string(),
             fixture.clock.0,
-            fixture_version(),
+            fixture_version(id, json),
             topology_json,
         ],
     )?;
@@ -350,7 +560,7 @@ fn seed(tx: &Connection) -> Result<()> {
         tx.execute(
             "INSERT INTO offers VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
             params![
-                PHARMACY_ID,
+                id,
                 offer.stop,
                 offer.date.to_string(),
                 offer.state.as_str(),
@@ -453,35 +663,33 @@ pub fn reset_demo(path: &FilePath, root: &FilePath) -> Result<String> {
     if path.exists() {
         // Look before touching anything: only a pure simulation store qualifies.
         let connection = connect(path)?;
-        let others: u32 = connection
-            .query_row(
-                "SELECT count(*) FROM graphs WHERE mode <> 'simulation' OR graph_id <> ?1",
-                [PHARMACY_ID],
-                |row| row.get(0),
-            )
-            .map_err(|_| refuse("this file is not a RestRelay simulation store"))?;
-        if others > 0 {
+        let not_ours = || refuse("this file is not a RestRelay simulation store");
+        let stored = connection
+            .prepare("SELECT graph_id, mode FROM graphs")
+            .map_err(|_| not_ours())?
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .map_err(|_| not_ours())?
+            .collect::<Result<Vec<(String, String)>, _>>()?;
+        if stored
+            .iter()
+            .any(|(id, mode)| mode != "simulation" || !AREAS.iter().any(|(known, _)| known == id))
+        {
             return Err(refuse("the store holds data other than the simulation"));
         }
     }
-    let mut connection = if path.exists() {
-        connect(path)?
-    } else {
-        drop(Store::open(path)?);
-        connect(path)?
-    };
+    let mut connection = connect(path)?;
     let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    migrate(&tx)?;
     // Earlier review events stay, distinguishable by epoch. They reference the
     // graph row, so that check waits until the fresh row exists.
     tx.pragma_update(None, "defer_foreign_keys", true)?;
-    tx.execute("DELETE FROM offers WHERE graph_id = ?1", [PHARMACY_ID])?;
-    tx.execute("DELETE FROM graphs WHERE graph_id = ?1", [PHARMACY_ID])?;
-    seed(&tx)?;
-    let epoch = tx.query_row(
-        "SELECT epoch FROM graphs WHERE graph_id = ?1",
-        [PHARMACY_ID],
-        |row| row.get(0),
-    )?;
+    tx.execute("DELETE FROM messages", [])?;
+    for (id, _) in AREAS {
+        tx.execute("DELETE FROM offers WHERE graph_id = ?1", [id])?;
+        tx.execute("DELETE FROM graphs WHERE graph_id = ?1", [id])?;
+        seed(&tx, id)?;
+    }
+    let epoch = read_epoch(&tx)?;
     tx.commit()?;
     Ok(epoch)
 }
