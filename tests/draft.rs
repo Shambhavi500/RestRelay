@@ -180,3 +180,32 @@ fn interaction(text: &str) -> Value {
         {"type": "model_output", "content": [{"type": "text", "text": text}]}
     ]})
 }
+
+#[tokio::test]
+async fn provider_request_is_minimal_and_stateless() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1beta/interactions"))
+        .and(header("x-goog-api-key", "test-key"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(interaction(&clear_payload().to_string())),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let draft = drafter(&server, Duration::from_secs(5))
+        .await
+        .draft(CLEAR, &context())
+        .await;
+    assert_eq!(
+        (draft.mode, draft.model_id.as_deref()),
+        (Mode::Gemini, Some("test-model"))
+    );
+    assert_eq!(draft.missing, ["permission", "expires"]);
+    let body: Value =
+        serde_json::from_slice(&server.received_requests().await.unwrap()[0].body).unwrap();
+    assert_eq!(body["store"], false);
+    let input: Value = serde_json::from_str(body["input"].as_str().unwrap()).unwrap();
+    assert_eq!(input["untrusted_message"], CLEAR);
+    assert!(!body["system_instruction"].as_str().unwrap().contains(CLEAR));
+}
