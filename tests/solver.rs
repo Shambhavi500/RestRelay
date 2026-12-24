@@ -1,0 +1,86 @@
+//! Acceptance cases S01-S20 and V01-V05 from implementation.md section 15.
+
+use proptest::prelude::*;
+use restrelay::domain::{
+    fixture::{Fixture, PHARMACY_JSON},
+    request::{PlanRequest, validate},
+    solver::{Plan, score_path, solve},
+    types::*,
+};
+use serde_json::{Value, json};
+
+fn m(minute: &str) -> Minute {
+    Minute::parse(minute).unwrap()
+}
+fn win(start: &str, end: &str) -> Window {
+    Window::new(m(start), m(end)).unwrap()
+}
+fn mm(metres: u64) -> Mm {
+    Mm::from_metres(metres).unwrap()
+}
+
+fn seed() -> Snapshot {
+    Fixture::pharmacy().unwrap().snapshot()
+}
+
+fn approved() -> Snapshot {
+    let mut snapshot = seed();
+    let tailor = offer(&mut snapshot, "T");
+    tailor.state = OfferState::Approved;
+    tailor.permission = Some(true);
+    snapshot.revision = 2;
+    snapshot
+}
+
+fn offer<'a>(snapshot: &'a mut Snapshot, stop: &str) -> &'a mut Offer {
+    snapshot.offers.iter_mut().find(|o| o.stop == stop).unwrap()
+}
+
+fn edge<'a>(snapshot: &'a mut Snapshot, from: &str, to: &str) -> &'a mut Edge {
+    snapshot
+        .topology
+        .edges
+        .get_mut(&(from.into(), to.into()))
+        .unwrap()
+}
+
+fn trip() -> Trip {
+    Trip {
+        from: "G".into(),
+        to: "P".into(),
+        out: win("10:00", "10:15"),
+        back: win("11:30", "11:45"),
+        max_gap: mm(140),
+        budget: None,
+        avoid_stairs: true,
+        skip: Default::default(),
+    }
+}
+
+/// (status, out path, out max, back path, back max, total, excess)
+type Shape = (Status, String, u64, String, u64, u64, u64);
+
+fn shape(plan: &Plan) -> Shape {
+    let (out, back) = (plan.out.as_ref().unwrap(), plan.back.as_ref().unwrap());
+    (
+        plan.status,
+        out.path.id.clone(),
+        out.largest.length.metres(),
+        back.path.id.clone(),
+        back.largest.length.metres(),
+        plan.total.unwrap().metres(),
+        plan.excess.unwrap().metres(),
+    )
+}
+
+fn expect(status: Status, out: (&str, u64), back: (&str, u64), total: u64, excess: u64) -> Shape {
+    (
+        status,
+        out.0.into(),
+        out.1,
+        back.0.into(),
+        back.1,
+        total,
+        excess,
+    )
+}
