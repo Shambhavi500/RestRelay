@@ -7,6 +7,12 @@ use thiserror::Error;
 
 pub const PHARMACY_JSON: &str = include_str!("../../fixtures/pharmacy.json");
 pub const PHARMACY_ID: &str = "pharmacy";
+/// Every simulated destination, in the order a walker sees them.
+pub const AREAS: [(&str, &str); 3] = [
+    (PHARMACY_ID, PHARMACY_JSON),
+    ("market", include_str!("../../fixtures/market.json")),
+    ("clinic", include_str!("../../fixtures/clinic.json")),
+];
 
 const MAX_NODES: usize = 128;
 const MAX_EDGES: usize = 512;
@@ -82,6 +88,18 @@ pub struct Fixture {
 
 impl Fixture {
     pub fn parse(json: &str) -> Result<Fixture, FixtureError> {
+        Fixture::parse_as(PHARMACY_ID, json)
+    }
+
+    /// The bundled fixture for one destination.
+    pub fn area(id: &str) -> Result<Fixture, FixtureError> {
+        match AREAS.iter().find(|(known, _)| *known == id) {
+            Some((id, json)) => Fixture::parse_as(id, json),
+            None => bad(format!("unknown area {id}")),
+        }
+    }
+
+    pub fn parse_as(id: &str, json: &str) -> Result<Fixture, FixtureError> {
         let mut value: serde_json::Value =
             serde_json::from_str(json).map_err(|e| FixtureError(e.to_string()))?;
         let Some(object) = value.as_object_mut() else {
@@ -98,7 +116,7 @@ impl Fixture {
         let offers: Vec<RawOffer> =
             serde_json::from_value(offers).map_err(|e| FixtureError(e.to_string()))?;
 
-        let (topology, clock) = raw.build(PHARMACY_ID)?;
+        let (topology, clock) = raw.build(id)?;
         let offers = import_offers(offers, &topology)?;
         let default_trip = raw.trip.clone();
         Ok(Fixture {
@@ -209,6 +227,11 @@ impl RawGraph {
     }
 }
 
+/// "Post office" becomes "post-office" in record references.
+pub fn slug(label: &str) -> String {
+    label.to_lowercase().replace(' ', "-")
+}
+
 fn valid_id(id: &str) -> bool {
     !id.is_empty()
         && id
@@ -268,7 +291,7 @@ fn import_offers(raw: Vec<RawOffer>, topology: &Topology) -> Result<Vec<Offer>, 
             };
             // The Bakery seed stands in for a fictional prior verification.
             let approved = offer.state == OfferState::Approved;
-            let slug = topology.label(&offer.stop).to_lowercase();
+            let slug = slug(&topology.label(&offer.stop));
             Ok(Offer {
                 date: topology.date,
                 state: offer.state,
