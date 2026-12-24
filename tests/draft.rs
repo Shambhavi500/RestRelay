@@ -55,3 +55,34 @@ fn clear_note_is_accepted_with_ranges() {
         assert_eq!(String::from_utf16(&units[start..end]).unwrap(), quote.quote);
     }
 }
+
+#[test]
+fn m01_untrusted_shapes_are_refused() {
+    assert_eq!(
+        payload("not json", CLEAR, &context()).unwrap_err().0,
+        "invalid_response"
+    );
+    for key in ["approve", "permission", "reviewer_id", "expires"] {
+        let mut extra = clear_payload();
+        extra[key] = json!(true);
+        assert_eq!(failure(&extra, CLEAR), "invalid_response", "{key}");
+    }
+    let mut nested = clear_payload();
+    nested["evidence"][0]["action"] = json!("approve");
+    assert_eq!(failure(&nested, CLEAR), "invalid_response");
+    let mut absent = clear_payload();
+    absent.as_object_mut().unwrap().remove("purchase");
+    assert_eq!(failure(&absent, CLEAR), "invalid_response");
+    let mut invented = clear_payload();
+    invented["evidence"][0]["quote"] = json!("everyone is welcome");
+    assert_eq!(failure(&invented, CLEAR), "invalid_quote");
+    let mut ungrounded = clear_payload();
+    ungrounded["evidence"].as_array_mut().unwrap().remove(4);
+    assert_eq!(failure(&ungrounded, CLEAR), "ungrounded_field");
+    let mut impossible = clear_payload();
+    impossible["date"] = json!("2026-02-30");
+    assert_eq!(failure(&impossible, CLEAR), "invalid_response");
+    let mut long = clear_payload();
+    long["questions"] = json!(vec!["why?"; 9]);
+    assert_eq!(failure(&long, CLEAR), "invalid_response");
+}
