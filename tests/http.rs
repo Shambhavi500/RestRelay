@@ -132,7 +132,7 @@ impl Demo {
         let one = |sql: &str| db.query_row(sql, [], |r| r.get::<_, String>(0)).unwrap();
         format!(
             "{} | {} | {}",
-            one("SELECT epoch || revision FROM graphs"),
+            one("SELECT group_concat(epoch || revision) FROM graphs"),
             one(
                 "SELECT group_concat(stop_id || state || coalesce(start_min,'-') || coalesce(permission,'-')) FROM offers"
             ),
@@ -683,13 +683,22 @@ async fn u05_public_responses_hold_nothing_private() {
     let replies = [
         demo.plan(|_| {}).await,
         demo.get("/scenario", &none).await,
+        demo.get("/destinations", &none).await,
+        demo.post("/suggest", &none, &canonical()).await,
         demo.get("/health", &none).await,
         demo.get("/review/offers", &none).await,
     ];
     for reply in &replies {
         let text = reply.text.to_lowercase();
         for private in [
-            "tailor", "sim-", "consent", "evidence", "reviewer", "pending",
+            "tailor",
+            "tea stall",
+            "flower",
+            "sim-",
+            "consent",
+            "evidence",
+            "reviewer",
+            "pending",
         ] {
             assert!(!text.contains(private), "{private} in {text}");
         }
