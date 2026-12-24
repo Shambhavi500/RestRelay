@@ -1,6 +1,7 @@
 //! One origin serves the API and the static build.
 
 pub mod error;
+mod messages;
 mod plan;
 mod review;
 mod session;
@@ -27,6 +28,19 @@ use tower_http::services::ServeDir;
 
 pub const MAX_BODY: usize = 16 * 1024;
 
+/// Addresses that open the site. The client shows the matching page.
+const PAGES: [&str; 9] = [
+    "/",
+    "/trip",
+    "/trip/{step}",
+    "/places",
+    "/offer",
+    "/help",
+    "/settings",
+    "/coordinator",
+    "/coordinator/{*rest}",
+];
+
 #[derive(Clone)]
 pub struct AppState(Arc<Inner>);
 
@@ -38,6 +52,7 @@ pub struct Inner {
     drafter: Drafter,
     web: PathBuf,
     sessions: Sessions,
+    limiter: messages::Limiter,
 }
 
 impl std::ops::Deref for AppState {
@@ -64,16 +79,22 @@ impl AppState {
             drafter,
             web,
             sessions: Sessions::default(),
+            limiter: messages::Limiter::default(),
         }))
     }
 }
 
 pub fn router(state: AppState) -> Router {
     let assets = ServeDir::new(state.web.join("assets"));
-    let api = Router::new()
+    let mut api = Router::new()
         .route("/health", get(plan::health))
         .route("/scenario", get(plan::scenario))
+        .route("/destinations", get(plan::destinations))
         .route("/plan", post(plan::plan))
+        .route("/suggest", post(plan::suggest))
+        .route("/messages", post(messages::send))
+        .route("/review/messages", get(messages::list))
+        .route("/review/messages/done", post(messages::done))
         .route(
             "/session",
             get(session::current)
@@ -82,10 +103,11 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/review/offers", get(review::offers))
         .route("/draft", post(review::draft))
-        .route("/review", post(review::review))
-        .route("/", get(page))
-        .route("/coordinator", get(page))
-        .layer(middleware::map_response(no_store));
+        .route("/review", post(review::review));
+    for path in PAGES {
+        api = api.route(path, get(page));
+    }
+    let api = api.layer(middleware::map_response(no_store));
     Router::new()
         .merge(api)
         .nest_service("/assets", assets)
