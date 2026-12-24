@@ -54,3 +54,14 @@ A route is usually checked in one direction, at one time. For someone who needs 
 
 These studies show that benches matter and how to design for older people. They don't test RestRelay itself. We haven't measured whether it helps.
 
+## Our answer
+
+1. **Ask** six short questions, one on each page.
+2. **Check** both walks, each at its own time, against seats a person has confirmed.
+3. **Say** yes or not yet, in one sentence.
+4. **Offer** another time that works, if there is one.
+
+| Not yet, with times that do work | Yes, after one press |
+|---|---|
+| ![A yellow answer: the walk home has a long stretch with no seat, with buttons for 10:30 and 10:45](docs/images/answer-not-yet.png) | ![A green answer: yes, you can sit down often enough on both walks](docs/images/answer-yes.png) |
+
