@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 // Each worker starts its own server, store and reviewer secret. See e2e/demo.ts.
 export default defineConfig({
   testDir: "e2e",
-  workers: 3,
+  workers: 6,
   fullyParallel: true,
   timeout: 20_000,
   reporter: "list",
