@@ -183,3 +183,24 @@ test("E7 slow reading never blocks a decision, and late suggestions are dropped"
   await expect(page.getByText("Suggestion only")).toHaveCount(0);
   expect(reviews).toBe(1);
 });
+
+test("E7 a lost answer shows the latest record instead of sending again", async ({
+  page,
+  demo,
+}) => {
+  await demo.signIn(page);
+  let reviews = 0;
+  // The server records the decision, but its answer never arrives.
+  await page.route("**/review", async (route) => {
+    reviews++;
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByRole("button", { name: "Review Bakery" }).click();
+  await page.getByRole("button", { name: "Withdraw Bakery" }).click();
+  await page.getByRole("button", { name: "Confirm: withdraw" }).click();
+  await expect(page.getByRole("alert")).toContainText("We didn’t get an answer.");
+  await expect(page.getByText("Revision 2", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen Bakery" })).toBeVisible();
+  expect(reviews).toBe(1);
+});
