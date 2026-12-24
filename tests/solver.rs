@@ -427,3 +427,40 @@ fn request(change: impl FnOnce(&mut Value)) -> Result<PlanRequest, serde_json::E
     change(&mut body);
     serde_json::from_value(body)
 }
+
+#[test]
+fn v01_requests_are_rejected_with_field_paths() {
+    let topology = seed().topology;
+    assert!(validate(&request(|_| {}).unwrap(), &topology).is_ok());
+    let touching = request(|b| b["trip"]["back"] = json!(["10:15", "10:30"])).unwrap();
+    assert!(validate(&touching, &topology).is_ok());
+
+    let cases: Vec<(&str, Value, &str)> = vec![
+        ("max_gap_m", json!(0), "trip.max_gap_m"),
+        ("max_gap_m", json!(-5), "trip.max_gap_m"),
+        ("max_gap_m", json!(12.5), "trip.max_gap_m"),
+        ("max_gap_m", json!(140.0), "trip.max_gap_m"),
+        ("max_gap_m", json!(100_001), "trip.max_gap_m"),
+        ("max_gap_m", json!("140"), "trip.max_gap_m"),
+        ("budget_m", json!(0), "trip.budget_m"),
+        ("out", json!(["24:00", "10:15"]), "trip.out[0]"),
+        ("out", json!(["9:00", "10:15"]), "trip.out[0]"),
+        ("out", json!(["10:15", "10:00"]), "trip.out[1]"),
+        ("back", json!(["10:14", "10:30"]), "trip.back[0]"),
+        ("skip_stops", json!(["X"]), "trip.skip_stops[0]"),
+        ("skip_stops", json!(["G"]), "trip.skip_stops[0]"),
+        ("skip_stops", json!(["B", "B"]), "trip.skip_stops[1]"),
+        ("from", json!("P"), "trip.from"),
+    ];
+    for (key, value, path) in cases {
+        let request = request(|b| b["trip"][key] = value.clone()).unwrap();
+        let errors = validate(&request, &topology).unwrap_err();
+        assert_eq!(errors[0].path, path, "{key}={value}");
+    }
+    assert!(request(|b| b["trip"]["avoid_stairs"] = json!("yes")).is_err());
+    assert!(request(|b| b["trip"]["edges"] = json!([])).is_err());
+    for date in ["2026-12-25", "2026-02-30", "24-12-2026"] {
+        let request = request(|b| b["date"] = json!(date)).unwrap();
+        assert_eq!(validate(&request, &topology).unwrap_err()[0].path, "date");
+    }
+}
