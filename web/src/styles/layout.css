@@ -592,3 +592,141 @@ dt {
 legend {
   margin-bottom: var(--s1);
 }
+
+/* Coordinator */
+.coordinator,
+.narrow {
+  display: grid;
+  gap: var(--s5);
+}
+.narrow form {
+  display: grid;
+  gap: var(--s4);
+  justify-items: start;
+}
+.narrow .field {
+  width: 100%;
+}
+.desk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+.queue {
+  width: 100%;
+  border-collapse: collapse;
+}
+.queue thead th {
+  background: var(--surface-1);
+  font-weight: 600;
+}
+.queue th,
+.queue td {
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+}
+.queue tbody th {
+  font-weight: 600;
+}
+.queue td:last-child {
+  text-align: right;
+}
+.queue .selected {
+  background: var(--surface-1);
+}
+.state::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--s2);
+  border: 2px solid var(--ink-muted);
+}
+.state.approved::before {
+  border-color: var(--success);
+  background: var(--success);
+}
+.state.disputed::before,
+.state.withdrawn::before,
+.state.rejected::before {
+  border-color: var(--error);
+}
+.state.held::before {
+  border-color: var(--ink);
+  background: var(--warning);
+}
+.desk {
+  display: grid;
+  gap: var(--s6);
+  padding-block: var(--s5) var(--s6);
+  border-block: 1px solid var(--ink);
+}
+.compare,
+.compare > div,
+.records,
+.decision,
+.other,
+.confirm {
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+  justify-items: stretch;
+}
+.compare {
+  gap: var(--s6);
+}
+.compare > div {
+  min-width: 0;
+}
+.record {
+  padding: var(--s4);
+  border: 1px solid var(--hairline);
+}
+.record .check {
+  margin-top: var(--s2);
+}
+.decision,
+.confirm {
+  justify-items: start;
+}
+.decision ul,
+.suggestion ul {
+  padding-left: var(--s5);
+}
+.confirm {
+  max-width: 28rem;
+}
+.confirm .field {
+  width: 100%;
+}
+.suggestion {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  background: var(--surface-1);
+}
+mark {
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline 2px var(--primary);
+  text-underline-offset: 0.25em;
+}
+.log {
+  padding: 0;
+  margin-top: var(--s3);
+  list-style: none;
+}
+.log li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--hairline);
+}
+.log time {
+  color: var(--ink-muted);
+}
