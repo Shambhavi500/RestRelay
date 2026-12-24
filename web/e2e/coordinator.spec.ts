@@ -99,3 +99,24 @@ test("U06 a skipped seat that is withdrawn stays skipped without its name", asyn
   await expect(walker.getByText("Previously skipped place")).toHaveCount(0);
   await expectVerdict(walker, WARNING);
 });
+
+test("E7 a stale approval is compared, not repeated", async ({ browser, page, demo }) => {
+  const other = await demo.isolated(browser);
+  await demo.signIn(page);
+  await demo.signIn(other);
+  await other.getByRole("button", { name: "Review Bakery" }).click();
+  await other.getByRole("button", { name: "Put on hold Bakery" }).click();
+  await other.getByRole("button", { name: "Confirm: put on hold" }).click();
+  await expect(other.getByText("Bakery is now on hold.")).toBeVisible();
+
+  await approveTailor(page);
+  await expect(page.getByRole("alert")).toContainText("Another decision was recorded first.");
+  await expect(page.getByRole("alert")).toContainText("Tailor is pending");
+  await expect(page.getByLabel("Available from")).toHaveValue("11:00");
+  await expect(page.getByLabel("The terms above match this record")).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Approve Tailor" })).toBeDisabled();
+  await page.getByLabel("The terms above match this record").check();
+  await page.getByLabel("The host separately agreed to be listed").check();
+  await page.getByRole("button", { name: "Approve Tailor" }).click();
+  await expect(page.getByText("Recorded as revision 3.")).toBeVisible();
+});
