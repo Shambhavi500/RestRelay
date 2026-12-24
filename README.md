@@ -41,3 +41,16 @@ A route is usually checked in one direction, at one time. For someone who needs 
 
 *Meera is an invented example.*
 
+## What the research says
+
+| Finding | Source |
+|---|---|
+| By 2030, 1 in 6 people in the world will be 60 or older. | [World Health Organization](https://www.who.int/news-room/fact-sheets/detail/ageing-and-health) |
+| Benches work as a **mobility aid** for people over 60, and add to their enjoyment and social contact. From interviews in Vancouver with 28 people in 2012 and 22 in 2014. | [Ottoni et al., 2016](https://doi.org/10.1016/j.socscimed.2016.08.044) |
+| Steps, kerbs and uneven pavements make walking harder for older adults. Handrails and benches seem to support and encourage it. From 22 people aged 60 and over. | [Brookfield et al., 2017](https://doi.org/10.3390/ijerph14020190) |
+| The city of Gävle, Sweden, asked older residents to draw their wishes on a map. The result was more benches across the city. | [WHO Age-friendly World](https://extranet.who.int/agefriendlyworld/afp/more-benches-in-the-outdoor-environment/) |
+| People aged 65 and over were 43% slower at using websites than people aged 21 to 55, and should be able to enlarge text. | [Nielsen Norman Group, 2013](https://www.nngroup.com/articles/usability-seniors-improvements/) |
+| Healthy older adults made the fewest errors with touch buttons about 19 mm wide. | Jin et al., 2007, reported in [this study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3572909) |
+
+These studies show that benches matter and how to design for older people. They don't test RestRelay itself. We haven't measured whether it helps.
+
