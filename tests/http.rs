@@ -422,3 +422,47 @@ async fn a03_failed_audit_row_rolls_everything_back() {
         200
     );
 }
+
+#[tokio::test]
+async fn a04_reset_rotates_the_epoch() {
+    let mut demo = Demo::new();
+    let login = demo.sign_in().await;
+    let old = demo.offers(&login).await["epoch"].clone();
+    assert_eq!(
+        demo.post("/review", &login, &approval(&old, 1))
+            .await
+            .status,
+        200
+    );
+
+    let path = demo.dir.path().join("demo.sqlite3");
+    reset_demo(&path, demo.dir.path()).unwrap();
+    // The epoch check ends old sessions even before a restart.
+    assert_eq!(demo.get("/session", &login).await.status, 401);
+    demo.restart();
+    let login = demo.sign_in().await;
+    let record = demo.offers(&login).await;
+    assert_eq!(record["revision"], 1);
+    assert_ne!(record["epoch"], old);
+    assert_eq!(record["events"], json!([]));
+    assert_eq!(
+        demo.post("/review", &login, &approval(&old, 1))
+            .await
+            .status,
+        409
+    );
+    let kept: i64 = demo
+        .db()
+        .query_row("SELECT count(*) FROM review_events", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(kept, 1, "earlier history stays, under its own epoch");
+
+    let elsewhere = tempfile::tempdir().unwrap();
+    assert!(reset_demo(&path, elsewhere.path()).is_err());
+    let other = demo.dir.path().join("other.sqlite3");
+    Connection::open(&other)
+        .unwrap()
+        .execute_batch("CREATE TABLE notes (x)")
+        .unwrap();
+    assert!(reset_demo(&other, demo.dir.path()).is_err());
+}
