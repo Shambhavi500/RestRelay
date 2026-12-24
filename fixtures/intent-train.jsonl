@@ -1,0 +1,48 @@
+{"note":"You are welcome to use the bench by our door from 9 am to 10 am. It is free.","intent":"offer"}
+{"note":"We have a stool near the counter, please sit whenever you pass between 2 pm and 4 pm.","intent":"offer"}
+{"note":"Happy to offer a chair outside the shop on 24 December 2026 until noon.","intent":"offer"}
+{"note":"Anyone tired can rest here for a few minutes, there is no charge.","intent":"offer"}
+{"note":"There's a seat inside the entrance for walkers from 10:30 to 11:30. No need to buy anything.","intent":"offer"}
+{"note":"Please come in and sit down, we have two spare chairs this morning.","intent":"offer"}
+{"note":"Our waiting area is open to everyone from 8 am to 1 pm, free of charge.","intent":"offer"}
+{"note":"I can put a chair out for people walking past between 3 pm and 5 pm.","intent":"offer"}
+{"note":"Feel free to use the seat under the awning all morning, nothing to pay.","intent":"offer"}
+{"note":"We'd love to help. A folding chair will be by the gate from 11 am to 12 pm.","intent":"offer"}
+{"note":"The library steps have a bench anyone may use, open 9 am to 6 pm.","intent":"offer"}
+{"note":"Walkers can sit on our veranda from 4 pm to 5 pm, you don't have to order.","intent":"offer"}
+{"note":"Yes, count us in. One chair, ground floor, 10 am until 11 am, free for all.","intent":"offer"}
+{"note":"You may offer our bench to people who need a break, it's out from 7 am to 9 am.","intent":"offer"}
+{"note":"A seat is available for anybody walking by, 1 pm to 2 pm on 24 December 2026.","intent":"offer"}
+{"note":"Come and rest at our shop, we keep a chair ready between 12 pm and 3 pm.","intent":"offer"}
+{"note":"Please remove our shop from the list, we can't offer the seat any more.","intent":"withdrawal"}
+{"note":"We are closed today so the bench is not available.","intent":"withdrawal"}
+{"note":"Take our chair off the route please, it has been moved.","intent":"withdrawal"}
+{"note":"Sorry, we have to stop offering seats from today.","intent":"withdrawal"}
+{"note":"The stool is broken and we no longer have anywhere to sit.","intent":"withdrawal"}
+{"note":"Kindly cancel our offer, the owner has changed his mind.","intent":"withdrawal"}
+{"note":"We need to withdraw. There is building work at the entrance.","intent":"withdrawal"}
+{"note":"Don't send people here any more, there's no chair now.","intent":"withdrawal"}
+{"note":"Our seat has gone, please delete us from the map.","intent":"withdrawal"}
+{"note":"We won't be able to help this week, remove the bench.","intent":"withdrawal"}
+{"note":"Please stop listing us, the shop is shutting down.","intent":"withdrawal"}
+{"note":"The bench was taken away yesterday, so take the listing down.","intent":"withdrawal"}
+{"note":"I want to pull out of this. No more visitors please.","intent":"withdrawal"}
+{"note":"Unfortunately we cannot continue, please withdraw our seat.","intent":"withdrawal"}
+{"note":"Cancel the seat for this afternoon, we are closing early.","intent":"withdrawal"}
+{"note":"No longer possible to sit here, please unlist the shop.","intent":"withdrawal"}
+{"note":"You can sit if you order a coffee.","intent":"review"}
+{"note":"Seats are for customers only, but customers are always welcome.","intent":"review"}
+{"note":"Perhaps in the evening, I will have to ask my manager.","intent":"review"}
+{"note":"We might have a chair, not sure which days.","intent":"review"}
+{"note":"Sit as long as you like once you have purchased something.","intent":"review"}
+{"note":"From 10 to 12, or maybe 11 to 1, it depends on the staff.","intent":"review"}
+{"note":"Free seat with any sandwich bought.","intent":"review"}
+{"note":"Probably fine if it isn't busy, check with us first.","intent":"review"}
+{"note":"The bench may be free sometime after the delivery comes.","intent":"review"}
+{"note":"Open from 9 am to 11 am. Correction, we open at 10 am some days.","intent":"review"}
+{"note":"Ask at the desk, they decide who can sit.","intent":"review"}
+{"note":"There's a small fee for using the chairs.","intent":"review"}
+{"note":"I think so, but let me confirm the time tomorrow.","intent":"review"}
+{"note":"You could use it occasionally, though we usually need it for clients.","intent":"review"}
+{"note":"Spend a little in the shop and the seat is yours.","intent":"review"}
+{"note":"Is it for one person or many? We may be able to do something.","intent":"review"}
