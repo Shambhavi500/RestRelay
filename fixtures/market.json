@@ -1,0 +1,31 @@
+{
+  "mode": "simulation",
+  "revision": 1,
+  "zone": "Asia/Kolkata",
+  "date": "2026-12-24",
+  "clock": "09:45",
+  "nodes": {"G": "Gate", "L": "Library", "C": "Tea stall", "M": "Market"},
+  "rest_at_endpoints": {"G": true, "M": true},
+  "edge_columns": ["from", "to", "metres", "status", "stairs"],
+  "edges": [
+    ["G", "L", 90, "checked", false], ["L", "G", 90, "checked", false],
+    ["L", "M", 130, "checked", false], ["M", "L", 130, "checked", false],
+    ["G", "C", 130, "checked", false], ["C", "G", 130, "checked", false],
+    ["C", "M", 100, "checked", false], ["M", "C", 100, "checked", false],
+    ["G", "M", 180, "checked", true], ["M", "G", 180, "checked", true]
+  ],
+  "paths": {
+    "out": [["G", "M"], ["G", "L", "M"], ["G", "C", "M"]],
+    "back": [["M", "G"], ["M", "L", "G"], ["M", "C", "G"]]
+  },
+  "offers": [
+    {"stop": "L", "state": "approved", "start": "10:00", "end": "13:00",
+     "expires": "13:00", "permission": true, "purchase": false, "disputed": false},
+    {"stop": "C", "state": "pending", "start": "13:00", "end": "17:00",
+     "expires": "17:00", "permission": null, "purchase": false, "disputed": false}
+  ],
+  "trip": {
+    "from": "G", "to": "M", "out": ["10:30", "10:45"], "back": ["11:30", "11:45"],
+    "max_gap_m": 140, "budget_m": null, "avoid_stairs": true, "skip_stops": []
+  }
+}
