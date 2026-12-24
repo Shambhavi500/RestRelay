@@ -244,3 +244,7 @@ Browser tests need `cargo build`, a web build and `npx playwright install chromi
 
 **Next:** walk a real street with older people, ask shops for permission, and test with the people it is for.
 
+## Team
+
+**Shambhavi Patil** and **Sanskar Tiwari**, for ForgeHacks December 2026, AI for Social Good.
+
