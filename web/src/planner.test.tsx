@@ -110,3 +110,23 @@ test("asks for the first answer once, even with doubled development effects", as
   await start();
   expect(plans).toHaveLength(1);
 });
+
+test("U01 only the newest answer is ever shown", async () => {
+  await start();
+  await submit("220");
+  // The submit control ignores repeats while busy, so amend through a new recheck.
+  await waitFor(() => expect(plans).toHaveLength(2));
+  await act(async () => plans[1]!.reply(answer(220)));
+  await screen.findByRole("heading", { name: named("Both walks fit your 220 m preference.") });
+
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Check again" }));
+  await waitFor(() => expect(plans).toHaveLength(3));
+  await user.click(screen.getByRole("button", { name: "Checking…" }));
+  expect(plans).toHaveLength(3);
+  await act(async () => plans[2]!.fail());
+  // The old fit is now marked as previous, never as current.
+  expect(await screen.findByText("These seats haven’t been rechecked.")).toBeVisible();
+  expect(screen.getByRole("heading", { level: 2, name: /^Previous answer:\s*Both walks fit/ }))
+    .toBeVisible();
+});
