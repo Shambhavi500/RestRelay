@@ -397,3 +397,28 @@ async fn a02_two_reviewers_one_success() {
     assert_eq!(record["revision"], 2);
     assert_eq!(record["events"].as_array().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn a03_failed_audit_row_rolls_everything_back() {
+    let demo = Demo::new();
+    let login = demo.sign_in().await;
+    let epoch = demo.offers(&login).await["epoch"].clone();
+    let before = demo.fingerprint();
+    demo.db()
+        .execute_batch(
+            "CREATE TRIGGER fail BEFORE INSERT ON review_events
+             BEGIN SELECT RAISE(ABORT, 'forced secret detail'); END;",
+        )
+        .unwrap();
+    let reply = demo.post("/review", &login, &approval(&epoch, 1)).await;
+    assert_eq!(reply.status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(!reply.text.contains("secret detail"));
+    assert_eq!(demo.fingerprint(), before);
+    demo.db().execute_batch("DROP TRIGGER fail").unwrap();
+    assert_eq!(
+        demo.post("/review", &login, &approval(&epoch, 1))
+            .await
+            .status,
+        200
+    );
+}
