@@ -236,3 +236,11 @@ Browser tests need `cargo build`, a web build and `npx playwright install chromi
 - Reading aloud uses only voices already on your device.
 - In `gemini` mode the pasted message goes to Google, so personal details must be removed first.
 
+## Limits
+
+- Three made-up walks on one day.
+- One coordinator role with a shared secret. Real use needs proper accounts.
+- RestRelay can't promise that a seat is empty or that a path is safe. It isn't medical advice.
+
+**Next:** walk a real street with older people, ask shops for permission, and test with the people it is for.
+
