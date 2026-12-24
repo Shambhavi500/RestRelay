@@ -335,3 +335,20 @@ fn s15_stairs_filter() {
     assert_eq!(allowed.out.as_ref().unwrap().path.id, "G>B>P");
     assert_eq!(allowed.out.unwrap().largest.length, mm(130));
 }
+
+#[test]
+fn s16_equality_fits_directly() {
+    let plan = solve(
+        &seed(),
+        &Trip {
+            max_gap: mm(220),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::Fits, ("G>P", 220), ("P>G", 220), 440, 0)
+    );
+    assert!(plan.depends_on.is_empty());
+}
