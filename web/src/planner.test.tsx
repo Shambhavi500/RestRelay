@@ -105,3 +105,8 @@ async function submit(limit: string) {
   await user.clear(input);
   await user.type(input, `${limit}{Enter}`);
 }
+
+test("asks for the first answer once, even with doubled development effects", async () => {
+  await start();
+  expect(plans).toHaveLength(1);
+});
