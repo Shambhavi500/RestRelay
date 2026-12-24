@@ -120,3 +120,17 @@ test("E7 a stale approval is compared, not repeated", async ({ browser, page, de
   await page.getByRole("button", { name: "Approve Tailor" }).click();
   await expect(page.getByText("Recorded as revision 3.")).toBeVisible();
 });
+
+test("U04 the coordinator can work by keyboard and cancel a withdrawal", async ({ page, demo }) => {
+  await demo.signIn(page);
+  await page.getByRole("button", { name: "Review Bakery" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Bakery", exact: true })).toBeFocused();
+  const withdraw = page.getByRole("button", { name: "Withdraw Bakery" });
+  await withdraw.press("Enter");
+  await expect(page.getByLabel("Reason to withdraw Bakery")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(withdraw).toBeFocused();
+  await expect(page.getByText("Revision 1", { exact: true })).toBeVisible();
+});
