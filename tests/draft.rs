@@ -144,3 +144,39 @@ fn m03_unicode_offsets() {
         .unwrap();
     assert_eq!((start.quote.as_str(), start.range), ("11 am", None));
 }
+
+#[test]
+fn wording_helpers() {
+    let times = |text| times_in(text).iter().map(|m| m.hhmm()).collect::<Vec<_>>();
+    assert_eq!(times("from 11 am to noon"), ["11:00", "12:00"]);
+    assert_eq!(
+        times("2:30pm, 11:20 or 12 a.m."),
+        ["14:30", "11:20", "00:00"]
+    );
+    assert!(times("open until 5 on 24 December 2026").is_empty());
+    assert!(mentions_purchase_condition(
+        "Anyone can sit if they buy tea."
+    ));
+    for free in [
+        "No purchase needed.",
+        "You don’t have to buy anything",
+        "sit without buying",
+    ] {
+        assert!(!mentions_purchase_condition(free), "{free}");
+    }
+}
+
+// ------------------------------------------------------------ stubbed provider
+
+async fn drafter(server: &MockServer, timeout: Duration) -> Drafter {
+    let client =
+        GeminiClient::with_timeout(&server.uri(), "test-model", "test-key", timeout).unwrap();
+    Drafter::Gemini(client)
+}
+
+fn interaction(text: &str) -> Value {
+    json!({"status": "completed", "steps": [
+        {"type": "thought"},
+        {"type": "model_output", "content": [{"type": "text", "text": text}]}
+    ]})
+}
