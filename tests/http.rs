@@ -1,0 +1,170 @@
+//! A01-A06, transport errors, privacy and the full replay, over the real router
+//! with isolated temporary stores.
+
+use axum::{
+    Router,
+    body::Body,
+    http::{Method, Request, StatusCode, header},
+};
+use chrono::{Duration, TimeZone, Utc};
+use http_body_util::BodyExt;
+use restrelay::{
+    clock::Clock,
+    draft::{Drafter, local::Classifier},
+    http::{AppState, router},
+    store::{Store, reset_demo},
+};
+use rusqlite::Connection;
+use serde_json::{Value, json};
+use std::path::PathBuf;
+use tempfile::TempDir;
+use tower::ServiceExt;
+
+const ORIGIN: &str = "http://127.0.0.1:8080";
+const SECRET: &str = "test-only-reviewer-secret";
+
+struct Demo {
+    dir: TempDir,
+    app: Router,
+    clock: Clock,
+}
+
+struct Reply {
+    status: StatusCode,
+    headers: axum::http::HeaderMap,
+    text: String,
+    body: Value,
+}
+
+#[derive(Clone, Default)]
+struct Login {
+    cookie: String,
+    csrf: String,
+}
+
+fn build(dir: &TempDir, clock: &Clock, secret: Option<&str>, drafter: Drafter) -> Router {
+    let store = Store::open(&dir.path().join("demo.sqlite3")).unwrap();
+    router(AppState::new(
+        store,
+        clock.clone(),
+        ORIGIN.into(),
+        secret.map(String::from),
+        drafter,
+        PathBuf::from("does-not-exist"),
+    ))
+}
+
+impl Demo {
+    fn new() -> Demo {
+        Demo::with(Some(SECRET), Drafter::Manual)
+    }
+    fn with(secret: Option<&str>, drafter: Drafter) -> Demo {
+        let dir = tempfile::tempdir().unwrap();
+        // A real date far from the frozen one, to prove the clocks are separate.
+        let clock = Clock::manual(Utc.with_ymd_and_hms(2031, 5, 6, 7, 8, 9).unwrap());
+        let app = build(&dir, &clock, secret, drafter);
+        Demo { dir, app, clock }
+    }
+    fn restart(&mut self) {
+        self.app = build(&self.dir, &self.clock, Some(SECRET), Drafter::Manual);
+    }
+    fn db(&self) -> Connection {
+        Connection::open(self.dir.path().join("demo.sqlite3")).unwrap()
+    }
+    async fn send(&self, request: Request<Body>) -> Reply {
+        let response = self.app.clone().oneshot(request).await.unwrap();
+        let (parts, body) = response.into_parts();
+        let bytes = body.collect().await.unwrap().to_bytes();
+        let text = String::from_utf8_lossy(&bytes).to_string();
+        Reply {
+            status: parts.status,
+            headers: parts.headers,
+            body: serde_json::from_str(&text).unwrap_or(Value::Null),
+            text,
+        }
+    }
+    async fn get(&self, path: &str, login: &Login) -> Reply {
+        let request = Request::get(path).header(header::COOKIE, &login.cookie);
+        self.send(request.body(Body::empty()).unwrap()).await
+    }
+    async fn post(&self, path: &str, login: &Login, body: &Value) -> Reply {
+        self.send(
+            post(path, login, body)
+                .body(Body::from(body.to_string()))
+                .unwrap(),
+        )
+        .await
+    }
+    async fn plan(&self, change: impl FnOnce(&mut Value)) -> Reply {
+        let mut body = canonical();
+        change(&mut body);
+        self.post("/plan", &Login::default(), &body).await
+    }
+    async fn sign_in(&self) -> Login {
+        let reply = self
+            .post("/session", &Login::default(), &json!({"secret": SECRET}))
+            .await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.text);
+        let cookie = reply.headers[header::SET_COOKIE].to_str().unwrap();
+        for flag in ["HttpOnly", "SameSite=Strict", "Path=/"] {
+            assert!(cookie.contains(flag));
+        }
+        Login {
+            cookie: cookie.split(';').next().unwrap().into(),
+            csrf: reply.body["csrf_token"].as_str().unwrap().into(),
+        }
+    }
+    async fn offers(&self, login: &Login) -> Value {
+        let reply = self.get("/review/offers", login).await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.text);
+        reply.body
+    }
+    async fn decide(&self, login: &Login, stop: &str, action: &str, reason: &str) -> Reply {
+        let record = self.offers(login).await;
+        let body = json!({
+            "graph_id": "pharmacy", "stop_id": stop, "action": action, "reason_code": reason,
+            "expected_epoch": record["epoch"], "expected_revision": record["revision"],
+        });
+        self.post("/review", login, &body).await
+    }
+    fn fingerprint(&self) -> String {
+        let db = self.db();
+        let one = |sql: &str| db.query_row(sql, [], |r| r.get::<_, String>(0)).unwrap();
+        format!(
+            "{} | {} | {}",
+            one("SELECT epoch || revision FROM graphs"),
+            one(
+                "SELECT group_concat(stop_id || state || coalesce(start_min,'-') || coalesce(permission,'-')) FROM offers"
+            ),
+            one("SELECT CAST(count(*) AS TEXT) FROM review_events")
+        )
+    }
+}
+
+fn post(path: &str, login: &Login, _body: &Value) -> axum::http::request::Builder {
+    Request::builder()
+        .method(Method::POST)
+        .uri(path)
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::ORIGIN, ORIGIN)
+        .header(header::COOKIE, &login.cookie)
+        .header("x-csrf-token", &login.csrf)
+}
+
+fn canonical() -> Value {
+    json!({
+        "graph_id": "pharmacy", "date": "2026-12-24",
+        "trip": {"from": "G", "to": "P", "out": ["10:00", "10:15"], "back": ["11:30", "11:45"],
+                 "max_gap_m": 140, "budget_m": null, "avoid_stairs": true, "skip_stops": []}
+    })
+}
+
+fn approval(epoch: &Value, revision: u64) -> Value {
+    json!({
+        "graph_id": "pharmacy", "stop_id": "T", "expected_epoch": epoch,
+        "expected_revision": revision, "action": "approve", "reason_code": "terms_verified",
+        "terms": {"date": "2026-12-24", "start": "11:00", "end": "12:00", "expires": "12:00",
+                  "permission": true, "purchase": false},
+        "evidence_ref": "sim-tailor-terms-01", "consent_ref": "sim-tailor-permission-01"
+    })
+}
