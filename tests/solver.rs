@@ -221,3 +221,13 @@ fn s09_expiry_inside_the_window_does_not_count() {
         expect(Status::OverGap, ("G>B>P", 130), ("P>G", 220), 460, 80)
     );
 }
+
+#[test]
+fn s10_withdrawal_restores_the_warning() {
+    let mut snapshot = approved();
+    offer(&mut snapshot, "T").state = OfferState::Withdrawn;
+    let plan = solve(&snapshot, &trip()).unwrap();
+    let original = solve(&seed(), &trip()).unwrap();
+    assert_eq!(shape(&plan), shape(&original));
+    assert_eq!(plan.reason, original.reason);
+}
