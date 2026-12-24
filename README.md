@@ -36,3 +36,32 @@ For client development, set `RESTRELAY_ORIGIN=http://127.0.0.1:5173`, start the 
 4. **Clear example**: enter 24 December 2026, 11:00 to 12:00, free, valid until 12:00. Confirm both records and approve. Revision 2.
 5. The walker's result now fits through Bakery and Tailor (500 m, longest stretch exactly 140 m).
 6. Withdraw Tailor. Revision 3, and the original warning returns.
+
+## How messages are read
+
+| `RESTRELAY_DRAFT_MODE` | What happens |
+|---|---|
+| `manual` (default) | No model. The coordinator reads the message and enters the terms. |
+| `local` | A small Naive Bayes classifier trained in Rust on 48 synthetic notes suggests intent only. It can't read dates or hours. |
+| `gemini` | Gemini proposes terms with exact quotes, which the server checks. Needs `GEMINI_MODEL` and `GEMINI_API_KEY`. Requests set `store: false`. |
+
+No mode can change a public record. The screen always names the mode that ran. **The Gemini adapter has only been tested against a stub, never with a real key.**
+
+### Measured result, local mode
+
+18 synthetic notes that are not in the training set (`fixtures/heldout-synthetic.jsonl`), run once on 24 December 2026:
+
+| Measure | Result |
+|---|---|
+| Intent matches | 16 of 18 |
+| Abstained | 1 of 18 |
+| Missed restrictions | 1 of 6 (a note that shortened its own hours was read as a plain offer) |
+| False restrictions | 0 of 12 |
+| Time extraction | Unsupported in this mode |
+| Review time | Not measured |
+
+Claude, the coding assistant, wrote and labelled both the training and the held-out notes, and no second person labelled them. Read this as a check that the pipeline works, not as evidence of performance on real messages. To repeat it:
+
+```powershell
+cargo run --locked -- evaluate --input fixtures/heldout-synthetic.jsonl --output var/evaluation.json
+```
