@@ -709,3 +709,13 @@ async fn u06_skip_survives_withdrawal() {
     assert_eq!(skipped.body["total_m"], 460);
     assert!(!skipped.text.to_lowercase().contains("tailor"));
 }
+
+#[tokio::test]
+async fn localhost_pages_move_to_the_sign_in_origin() {
+    let demo = Demo::new();
+    let request = Request::get("/coordinator").header(header::HOST, "localhost:8080");
+    let reply = demo.send(request.body(Body::empty()).unwrap()).await;
+    assert_eq!(reply.status, StatusCode::TEMPORARY_REDIRECT);
+    let target = format!("{ORIGIN}/coordinator");
+    assert_eq!(reply.headers[header::LOCATION], target.as_str());
+}
