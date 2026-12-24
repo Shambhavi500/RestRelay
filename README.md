@@ -95,3 +95,17 @@ The coordinator compares the shop's times with the record, confirms permission s
   <img src="docs/images/phone-walk.png" width="31%" alt="The walk home drawn as a street running down the phone">
 </p>
 
+## Designed for older people
+
+| We learned | So RestRelay has |
+|---|---|
+| Small text is a barrier, and people should be able to enlarge it | Text from 20 px, two larger sizes, and a black and white mode |
+| Small targets cause errors | Main buttons 66 px tall. A test fails if any control is under 48 px |
+| [One question per page](https://design-system.service.gov.uk/patterns/question-pages) is easier to follow | Six single questions, then a [check page](https://design-system.service.gov.uk/patterns/check-answers) called "Is this right?" |
+| [Ageing affects sight, movement, hearing and memory](https://www.w3.org/WAI/older-users/) | The same menu everywhere, a word beside each icon, "Read it to me", and a printed page to carry |
+| Distances in metres are hard to picture | "About 12 buses in a row" |
+
+Times read "10 am" and "12 noon". Red is used only for a stretch that is too long, and it always comes with words. The yellow and white stones come from the painted milestones on Indian roads.
+
+![The text size page, with three sizes and two colour choices](docs/images/text-size.png)
+
