@@ -527,3 +527,37 @@ fn v02_input_order_does_not_matter() {
     assert_eq!(first.reason, second.reason);
     assert_eq!(first.out.unwrap().path.id, "G>B>P");
 }
+
+#[test]
+fn v03_each_predicate_blocks_the_reset_but_not_the_pavement() {
+    type Change = fn(&mut Offer);
+    let changes: [(&str, Change); 14] = [
+        ("pending", |o| o.state = OfferState::Pending),
+        ("held", |o| o.state = OfferState::Held),
+        ("withdrawn", |o| o.state = OfferState::Withdrawn),
+        ("null permission", |o| o.permission = None),
+        ("no permission", |o| o.permission = Some(false)),
+        ("unknown purchase", |o| o.purchase = None),
+        ("purchase", |o| o.purchase = Some(true)),
+        ("disputed", |o| o.disputed = true),
+        ("wrong date", |o| o.date = o.date.succ_opt().unwrap()),
+        ("no expiry", |o| o.expires = None),
+        ("expired", |o| o.expires = Some(m("09:45"))),
+        ("starts late", |o| o.start = Some(m("11:31"))),
+        ("ends early", |o| o.end = Some(m("11:44"))),
+        ("no hours", |o| o.start = None),
+    ];
+    let path = Path::new(vec!["P".into(), "T".into(), "G".into()]);
+    let trip = trip();
+    for (name, change) in changes {
+        let mut snapshot = approved();
+        change(offer(&mut snapshot, "T"));
+        let score = score_path(&path, &trip.back, &snapshot, &trip).unwrap();
+        assert_eq!(score.largest.length, mm(260), "{name}");
+        assert_eq!(
+            solve(&snapshot, &trip).unwrap().status,
+            Status::OverGap,
+            "{name}"
+        );
+    }
+}
