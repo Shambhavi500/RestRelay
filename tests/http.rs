@@ -719,3 +719,15 @@ async fn localhost_pages_move_to_the_sign_in_origin() {
     let target = format!("{ORIGIN}/coordinator");
     assert_eq!(reply.headers[header::LOCATION], target.as_str());
 }
+
+#[test]
+fn plain_http_is_only_for_loopback() {
+    use restrelay::config::check_origin;
+    let local = "127.0.0.1:8080".parse().unwrap();
+    let open = "0.0.0.0:8080".parse().unwrap();
+    assert!(check_origin(ORIGIN, local).is_ok());
+    assert!(check_origin("https://demo.example", open).is_ok());
+    assert!(check_origin(ORIGIN, open).is_err());
+    assert!(check_origin("http://demo.example", local).is_err());
+    assert!(check_origin("http://127.0.0.1:8080/path", local).is_err());
+}
