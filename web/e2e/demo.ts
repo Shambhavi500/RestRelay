@@ -57,7 +57,7 @@ export const test = base.extend<{ fresh: void }, { demo: Demo }>({
           await page.goto(`${origin}/coordinator`);
           await page.getByLabel("Reviewer secret").fill(secret);
           await page.getByRole("button", { name: "Sign in" }).click();
-          await expect(page.getByRole("heading", { name: "Review seat offers" })).toBeVisible();
+          await expect(page.getByRole("heading", { name: "Messages from shops" })).toBeVisible();
         },
         isolated: async (browser) => {
           const page = await (await browser.newContext()).newPage();
@@ -81,27 +81,54 @@ export const test = base.extend<{ fresh: void }, { demo: Demo }>({
   ],
 });
 
-export const verdict = (page: Page) => page.locator("#result-title");
-export const WARNING = "The walk home is 80 m over your preference.";
-export const FITS = "Both walks fit your 140 m preference.";
+export const verdict = (page: Page) => page.locator("#verdict");
+export const WARNING = "The walk home has a long stretch with no seat.";
+export const FITS = "Yes, you can sit down often enough on both walks.";
 
-export async function approveTailor(page: Page) {
-  await page.getByRole("button", { name: "Review Tailor" }).click();
-  await page.getByRole("button", { name: "Clear example" }).click();
-  await page.getByLabel("Date", { exact: true }).fill("2026-12-24");
-  await page.getByLabel("Available from").fill("11:00");
-  await page.getByLabel("Available until").fill("12:00");
-  await page.getByLabel("Confirmation valid until").fill("12:00");
-  await page.getByLabel("Cost to sit").selectOption("free");
-  await page.getByLabel("The terms above match this record").check();
-  await page.getByLabel("The host separately agreed to be listed").check();
-  await page.getByRole("button", { name: "Approve Tailor" }).click();
+export const press = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: typeof name === "string" }).click();
+
+/** Picks an answer and moves on. */
+export async function choose(page: Page, label: string | RegExp, next = "Next") {
+  await page.getByRole("radio", { name: label }).check();
+  await press(page, next);
 }
 
-export async function withdrawTailor(page: Page) {
-  await page.getByRole("button", { name: "Review Tailor" }).click();
-  await page.getByRole("button", { name: "Withdraw Tailor" }).click();
-  await page.getByRole("button", { name: "Confirm: withdraw" }).click();
+export async function showExample(page: Page, origin: string) {
+  await page.goto(origin);
+  await press(page, "Show me an example");
+  await expect(verdict(page)).toBeVisible();
+}
+
+export async function openSeat(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Coordinator" }).getByText("Seats").click();
+  await page.getByRole("link", { name: `Open ${name}` }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+}
+
+export async function fillTerms(page: Page) {
+  await page.getByLabel("People can sit from").fill("11:00");
+  await page.getByLabel("Until", { exact: true }).fill("12:00");
+  await page.getByLabel("This check lasts until").fill("12:00");
+  await page.getByLabel("Cost to sit").selectOption("free");
+}
+
+export async function tickRecords(page: Page) {
+  await page.getByLabel("The times above match this record").check();
+  await page.getByLabel("The host agreed to be shown").check();
+}
+
+export async function approveTailor(page: Page) {
+  await openSeat(page, "Tailor");
+  await fillTerms(page);
+  await tickRecords(page);
+  await press(page, "Approve Tailor");
+}
+
+export async function withdraw(page: Page, name: string) {
+  await openSeat(page, name);
+  await press(page, `Take off the list (${name})`);
+  await press(page, "Yes, take off the list");
 }
 
 export async function accessible(page: Page) {
@@ -111,19 +138,27 @@ export async function accessible(page: Page) {
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
 }
 
-/** Visible controls smaller than 48 by 48 CSS pixels, and any sideways scroll. */
+/** Controls smaller than 48 by 48 CSS pixels, clipped text and any sideways scroll. */
 export async function layoutProblems(page: Page): Promise<string[]> {
+  await page.evaluate(() => document.fonts.ready);
   return page.evaluate(() => {
     const problems: string[] = [];
-    const over = document.documentElement.scrollWidth - window.innerWidth;
+    const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
     if (over > 0) problems.push(`page is ${over}px too wide`);
     for (const node of document.querySelectorAll<HTMLElement>(
-      "button, select, textarea, input, nav a, .jump a, .to-form a, .notice li a",
+      "button, select, textarea, input, summary, a:not(.skip-link)",
     )) {
-      const target = node.matches('[type="checkbox"]') ? node.closest("label")! : node;
+      const target = node.matches('[type="checkbox"], [type="radio"]') ? node.closest("label")! : node;
       const box = target.getBoundingClientRect();
+      const name = target.textContent || target.id;
       if (box.width && (box.height < 47.5 || box.width < 47.5)) {
-        problems.push(`${target.textContent || target.id}: ${box.width}x${box.height}`);
+        problems.push(`${name}: ${box.width}x${box.height}`);
+      }
+      if (box.width && (box.left < -1 || box.right > window.innerWidth + 1)) {
+        problems.push(`${name} runs off the screen`);
+      }
+      if (target.scrollWidth > target.clientWidth + 2 && target.clientWidth) {
+        problems.push(`${name} is wider than its box`);
       }
     }
     return problems;
