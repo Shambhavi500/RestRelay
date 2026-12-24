@@ -109,3 +109,65 @@ Times read "10 am" and "12 noon". Red is used only for a stretch that is too lon
 
 ![The text size page, with three sizes and two colour choices](docs/images/text-size.png)
 
+## How it works
+
+```mermaid
+flowchart LR
+  S[Shop] -->|offers a seat| M[Message]
+  M --> C{Coordinator checks<br>times and permission}
+  C -->|approves| D[(Seats)]
+  C -->|turns down| X[Not shown]
+  W[Walker] -->|six answers| P[Two-way check]
+  D --> P
+  P -->|fits| Y[Yes]
+  P -->|too far| N[Not yet, and<br>times that work]
+```
+
+**The check.** For each walk, the solver looks at every reviewed path. It adds up the distance and starts again from zero only at a seat that is confirmed, free, permitted and open for the **whole** walk. The answer reports the longest stretch, never an average.
+
+**Changes reach walkers.** An open trip is checked again every 30 seconds. If a check fails, the old answer is marked as old.
+
+**No lost decisions.** Each decision names the version it was based on. If someone else got there first, the coordinator sees both and decides again.
+
+### Where AI helps
+
+A coordinator can paste a written message, and a model suggests what it means. It only suggests. It can't approve a seat or change anything a walker sees.
+
+| Mode | What it does |
+|---|---|
+| `manual` (default) | No model. The coordinator enters the times. |
+| `local` | A small Naive Bayes classifier, trained in Rust on 48 synthetic notes, suggests whether a note is an offer, a withdrawal or needs a person. It can't read times. |
+| `gemini` | Gemini suggests times and must quote the message. The server rejects any quote that isn't there. **Tested against a stand-in only, never with a real key.** |
+
+Results for `local` mode on 18 synthetic notes kept out of training:
+
+| Measure | Result |
+|---|---|
+| Correct meaning | 16 of 18 |
+| Declined to answer | 1 of 18 |
+| Missed a restriction | 1 of 6 |
+| Wrongly saw a restriction | 0 of 12 |
+
+An AI coding assistant wrote and labelled these notes, and no second person has checked them. They show that the pipeline works, not how it would do on real messages.
+
+### Architecture
+
+```mermaid
+flowchart TB
+  B[Browser<br>React and TypeScript] -->|JSON, one origin| H[HTTP layer<br>Axum, sessions, CSRF]
+  H --> V[Two-way solver<br>pure Rust]
+  H --> R[Review rules<br>pure Rust]
+  H --> A[Message reader<br>advice only]
+  V --> Q[(SQLite)]
+  R --> Q
+```
+
+| Folder | What is in it |
+|---|---|
+| `src/domain/` | The solver, other times that work, and the review rules. No input or output |
+| `src/store.rs` | SQLite. A decision and its history are saved together or not at all |
+| `src/draft/` | The message readers. They can't reach the store |
+| `src/http/` | Routes, sign-in and security checks |
+| `web/src/pages/`, `web/src/desk/` | One file per walker page, and the coordinator's side |
+| `api/`, `vercel.json` | The Vercel deployment |
+
