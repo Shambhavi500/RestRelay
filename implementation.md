@@ -2,7 +2,7 @@
 
 **Plan the walk home, too.** A walker who prefers a seat every 140 metres can reach the pharmacy via a bakery in the morning. On the way home the same seat may no longer be offered. RestRelay should make that difference visible before the person leaves.
 
-This is a build specification for Claude Code and the developer reviewing its work. All numbers in the pharmacy story are fictional acceptance targets. No host has been recruited by this document. No code, inference, field study or release is represented as completed.
+This is a build specification for the coding assistant and the developer reviewing its work. All numbers in the pharmacy story are fictional acceptance targets. No host has been recruited by this document. No code, inference, field study or release is represented as completed.
 
 ## How to use this guide
 
@@ -15,7 +15,7 @@ This is a build specification for Claude Code and the developer reviewing its wo
 | Walker and reviewer screens | Sections 12–14 and [design.md](design.md) | A walkthrough by keyboard, phone and print |
 | Release | Sections 15–18 | Clean reset, replay, evidence and judge access |
 
-### Paste this into Claude Code at the repository root
+### Paste this into the coding assistant at the repository root
 
 > Implement RestRelay using the four files under planner/. Read requirement.txt, implementation.md, design.md and todo.md in full before editing. Inspect the repository and outstanding edits. Preserve unrelated work. Start with the first unfinished task whose dependencies are satisfied. Build working features and run their tests. Use Rust for the backend, solver, data handling, evaluation and CLI. Keep React and TypeScript for the browser. Do not introduce Python. Use the fixture exactly as supplied. Keep decisions in Rust and inference advisory. Do not silently change distances, time windows, consent, or expected outcomes to make tests pass. Continue through every feasible task. Update todo.md with evidence only after verification. If a credential or human observation is missing, finish the independent work and state precisely what remains. Never fabricate real participants, approval, performance, evaluation scores or deployment. Do not publish, send data externally or change repository visibility without authorization. At handoff show changed paths, commands run, measured results, limitations and the next open task.
 
@@ -518,7 +518,7 @@ Keep two distinct browser models. `editingTrip` contains the form. `submittedTri
 
 ## 10. Model-assisted interpretation
 
-The runtime AI task is extracting conditions from a short message. Claude builds the project. Gemini is the planned runtime provider and can be replaced behind a Rust interface. The route handler must work unchanged with the network disabled.
+The runtime AI task is extracting conditions from a short message. The coding assistant helps build the project. Gemini is the planned runtime provider and can be replaced behind a Rust interface. The route handler must work unchanged with the network disabled.
 
 ### 10.1 Request and model boundary
 
@@ -748,7 +748,7 @@ For generated valid test graphs assert these properties. Every returned path use
 
 ## 16. Fieldwork and human evidence
 
-Keep fieldwork separate from the fictional demonstration. This section is for the human team. Claude can prepare blank forms and summarise supplied observations. It must not claim to have visited a street, obtained consent or observed a user.
+Keep fieldwork separate from the fictional demonstration. This section is for the human team. The coding assistant can prepare blank forms and summarise supplied observations. It must not claim to have visited a street, obtained consent or observed a user.
 
 - Ask a willing participant about an errand they changed or avoided and what made it difficult. Do not ask them to attempt a difficult walk. Record only voluntary, non-identifying feedback. A chair may be less important to that person than a crossing, slope or entrance.
 - A team member checks each direction separately. Measure the actual path to the seat, including detours, twice. Record method, date and uncertainty. Retain precision internally. Exclude disputed or unverified links. If uncertainty could change the verdict, withhold a positive field result until verified.
