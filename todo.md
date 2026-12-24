@@ -90,7 +90,7 @@ This is a 20-hour target for one developer starting on 24 December 2026. Time bo
 ## H. Package and submit
 
 - [ ] **H1** Write the README with setup, reset, privacy, limitations, architecture, model mode, team roles, test evidence, credits and new versus reused work.
-- [ ] **H2** Reproduce from a clean clone using lockfiles. Confirm that planning works with no key and that missing inference is labelled honestly.
+- [x] **H2** Reproduce from a clean clone using lockfiles. Confirm that planning works with no key and that missing inference is labelled honestly.
 - [ ] **H3** Capture the walkthrough from section 17. Target 165 seconds, stay within three minutes, add captions and verify phone readability.
 - [ ] **H4** Human or explicitly authorised release step. Publish the public video, confirm judge access to code and test links signed out. Check the current [event requirements](https://forgehacks-december-2026.devpost.com/).
 - [ ] **H5** Confirm one AI for Social Good entry with all teammates, user problem, approach, actual model use, demonstrated impact and limitations. Verify the saved entry before the cutoff.
@@ -101,7 +101,7 @@ Append evidence as tasks are completed. Keep private values out of this file. Wh
 
 | Task ID | Changed path or observation | Command or check | Result | Next action |
 |---|---|---|---|---|
-| A1–A4 | Rust 1.100.1, Node 24.15.0, npm 11.12.1. Not a Git repository, so nothing is committed | S01 run before the solver | Failed as intended: "the return calculation is missing" | Team: git init and first commit |
+| A1–A4 | Rust 1.100.1, Node 24.15.0, npm 11.12.1. Committed to GitHub on main | S01 run before the solver | Failed as intended: "the return calculation is missing" | None |
 | A5 | No provider key available. Fallback local classifier in use | None against the provider | Open | Set GEMINI_MODEL and GEMINI_API_KEY, then try two synthetic notes |
 | A6, G1 | 18 synthetic notes in fixtures/heldout-synthetic.jsonl, written and labelled by Claude | None | Open: no independent labeller; field forms are only the blanks in implementation.md | A second person labels or replaces the notes |
 | B1–B7 | src/domain, tests/solver.rs | cargo test --test solver | 27 passed: S01–S20, V01–V05 and a 400-case property check | None |
@@ -112,3 +112,4 @@ Append evidence as tasks are completed. Keep private values out of this file. Wh
 | F4 | axe, keyboard paths, target size and one-page print checked automatically | npm run test:e2e | Open: no screen reader or physical printer was used | A person tests with NVDA and a monochrome printer |
 | G2 | Local mode, restrelay-intent-nb-1 | restrelay evaluate | 16 of 18 intents, 1 abstention, 1 of 6 restrictions missed, times unsupported | Repeat in gemini mode with independent labels |
 | H1 | README.md | Read through | Open: team names, roles and video link missing | Team to add |
+| H2 | Fresh clone from GitHub | npm ci, build, typecheck, vitest; cargo test --locked --all-targets | 50 Rust and 5 component tests passed with no .env or key. Browser suite not repeated in the clone | None |
