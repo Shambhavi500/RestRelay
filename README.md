@@ -248,3 +248,6 @@ Browser tests need `cargo build`, a web build and `npx playwright install chromi
 
 **Shambhavi Patil** and **Sanskar Tiwari**, for ForgeHacks December 2026, AI for Social Good.
 
+## Credits
+
+Built during the event with the help of an AI coding assistant. Type is [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute, with numerals from [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk), both under the SIL Open Font License. The drawings were made for RestRelay.
