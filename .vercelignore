@@ -1,0 +1,12 @@
+# Built on Vercel, or private to this computer.
+target
+var
+private
+.env*
+.*/
+!.vercel
+node_modules
+web/node_modules
+web/dist
+web/test-results
+docs
