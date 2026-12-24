@@ -94,3 +94,11 @@ Browser tests need `cargo build`, a web build, and `npx playwright install chrom
 - Host messages stay in the coordinator's tab. In `gemini` mode the text goes to Google, so remove personal details first.
 - One corridor, one day, one local coordinator role. A public deployment needs HTTPS and real authentication.
 - A result covers a reviewed list of paths. It can't promise an empty seat, access or safety.
+
+## Departures from the plan
+
+- Gemini's structured output now uses the Interactions API, so the adapter does too.
+- A reset ends sessions at once, because sessions are tied to the epoch.
+- After an offer is reopened, the server requires newly numbered simulated records, so permission given before a withdrawal can't be reused.
+- The plan response adds `labels`, `notes` and `direct_m` to the documented fields.
+- The three `src/domain` request, review and solver concerns are separate files, and evaluation notes are tracked in `fixtures/` because they are synthetic.
