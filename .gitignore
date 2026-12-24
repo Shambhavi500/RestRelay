@@ -11,4 +11,5 @@ web/playwright-report/
 web/coverage/
 *.webm
 *.tsbuildinfo
-.claude/
+.env.local
+.vercel/
