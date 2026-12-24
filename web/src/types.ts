@@ -6,24 +6,30 @@ export type Trip = {
   to: string;
   out: Pair;
   back: Pair;
-  max_gap_m: number | string;
-  budget_m: number | string | null;
+  max_gap_m: number;
+  budget_m: number | null;
   avoid_stairs: boolean;
   skip_stops: string[];
 };
 
-export type Scenario = {
+export type Destination = {
   graph_id: string;
-  mode: "simulation";
   epoch: string;
   revision: number;
   zone: string;
   date: string;
-  from: Place[];
-  to: Place[];
-  places: Place[];
+  clock: string;
+  from: Place;
+  to: Place;
+  seats: Seat[];
   default_trip: Trip;
 };
+
+export type Suggestion = { change: "home" | "both"; out: Pair; back: Pair; total_m: number };
+
+export type HostMessage =
+  | { kind: "offer"; shop: string; start: string; end: string; free: boolean; may_list: boolean }
+  | { kind: "remove"; shop: string };
 
 export type Status =
   | "fits"
@@ -75,19 +81,6 @@ export type Plan = {
   back: Leg | null;
 };
 
-/** What the form holds: text exactly as typed. */
-export type Form = {
-  from: string;
-  to: string;
-  date: string;
-  out: Pair;
-  back: Pair;
-  maxGap: string;
-  budget: string;
-  avoidStairs: boolean;
-  skip: string[];
-};
-
 export type FieldError = { path: string; code: string; message: string };
 
 export type DraftMode = "gemini" | "local" | "manual";
@@ -122,10 +115,24 @@ export type Offer = {
   purchase: boolean | null;
   disputed: boolean;
   actions: { action: Action; reasons: string[] }[];
-  records: {
-    terms: { ref: string; text: string; start: string; end: string; valid_until: string };
-    permission: { ref: string; text: string };
-  } | null;
+  records: Records | null;
+};
+
+export type Records = {
+  terms: { ref: string; text: string; start: string; end: string; valid_until: string };
+  permission: { ref: string; text: string };
+};
+
+/** A message from a host, as the coordinator sees it. */
+export type Message = {
+  id: number;
+  shop: string;
+  kind: "offer" | "remove";
+  hours: Pair | null;
+  graph_id: string | null;
+  stop_id: string | null;
+  records: Records | null;
+  recorded_utc: string;
 };
 
 export type ReviewEvent = {
