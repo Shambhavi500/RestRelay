@@ -2,7 +2,7 @@
 
 **Start with A1.** Read [requirement.txt](requirement.txt), [implementation.md](implementation.md) and [design.md](design.md). The simulated workflow is built and tested. Unchecked work is unverified.
 
-Claude should work in order within each dependency chain. Check a box only after its observable outcome passes. Record the command or evidence in the log below. If a step needs credentials, fieldwork or a human decision, keep it open and proceed with independent work. Never commit a key, real host record or private note.
+Work in order within each dependency chain. Check a box only after its observable outcome passes. Record the command or evidence in the log below. If a step needs credentials, fieldwork or a human decision, keep it open and proceed with independent work. Never commit a key, real host record or private note.
 
 ## Work plan
 
@@ -103,7 +103,7 @@ Append evidence as tasks are completed. Keep private values out of this file. Wh
 |---|---|---|---|---|
 | A1–A4 | Rust 1.100.1, Node 24.15.0, npm 11.12.1. Committed to GitHub on main | S01 run before the solver | Failed as intended: "the return calculation is missing" | None |
 | A5 | No provider key available. Fallback local classifier in use | None against the provider | Open | Set GEMINI_MODEL and GEMINI_API_KEY, then try two synthetic notes |
-| A6, G1 | 18 synthetic notes in fixtures/heldout-synthetic.jsonl, written and labelled by Claude | None | Open: no independent labeller; field forms are only the blanks in implementation.md | A second person labels or replaces the notes |
+| A6, G1 | 18 synthetic notes in fixtures/heldout-synthetic.jsonl, written and labelled by an AI coding assistant | None | Open: no independent labeller; field forms are only the blanks in implementation.md | A second person labels or replaces the notes |
 | B1–B7 | src/domain, tests/solver.rs | cargo test --test solver | 27 passed: S01–S20, V01–V05 and a 400-case property check | None |
 | C1–C6 | src/store.rs, src/http, tests/http.rs | cargo test --test http | 15 passed: A01–A06, reset, restart, privacy | None |
 | D1–D6 | web/src | npm run test:e2e | Passed at 320, 640, 768 and 1440 px | None |
@@ -115,3 +115,4 @@ Append evidence as tasks are completed. Keep private values out of this file. Wh
 | H2 | Fresh clone from GitHub | npm ci, build, typecheck, vitest; cargo test --locked --all-targets | 50 Rust and 5 component tests passed with no .env or key. Browser suite not repeated in the clone | None |
 | D1–D6, E1, F1–F6 redone | Front end rebuilt as separate pages for older people. web/src/pages, web/src/desk, web/src/styles. The new look replaces design.md at the team's request | clippy -D warnings, cargo test, typecheck, vitest, build, Playwright | 58 Rust, 5 component and 33 browser tests passed, at 320 to 1440 px with normal and largest text | An older person tries it, see G5 |
 | New | Market and health centre walks, other times that work, shop messages. src/domain/suggest.rs, src/http/messages.rs, migrations/002_messages.sql | cargo test --test features | 8 passed | None |
+| H1, H4 partly | README rewritten with pictures and checked sources. Planner live at restrelay.vercel.app | 59 Rust, 7 component and 33 browser tests; live walkthrough of three destinations | Passed. Live copies of the server share no storage, so shop messages and the coordinator are off there | Add shared storage, team roles and the video |
