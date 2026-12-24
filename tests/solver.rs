@@ -134,3 +134,19 @@ fn s03_exact_closing_time_is_covered() {
         expect(Status::Fits, ("G>B>P", 130), ("P>B>G", 130), 480, 0)
     );
 }
+
+#[test]
+fn s04_one_minute_past_closing_is_not_covered() {
+    let plan = solve(
+        &seed(),
+        &Trip {
+            back: win("10:46", "11:01"),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::OverGap, ("G>B>P", 130), ("P>G", 220), 460, 80)
+    );
+}
