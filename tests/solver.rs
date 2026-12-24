@@ -210,3 +210,14 @@ fn s08_budget_exact_fits() {
     .unwrap();
     assert_eq!(plan.status, Status::Fits);
 }
+
+#[test]
+fn s09_expiry_inside_the_window_does_not_count() {
+    let mut snapshot = approved();
+    offer(&mut snapshot, "T").expires = Some(m("11:40"));
+    let plan = solve(&snapshot, &trip()).unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::OverGap, ("G>B>P", 130), ("P>G", 220), 460, 80)
+    );
+}
