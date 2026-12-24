@@ -371,3 +371,26 @@ fn s17_budget_forces_two_direct_walks() {
     assert_eq!(plan.budget_excess, Some(mm(0)));
     assert_eq!(plan.out.unwrap().excess, mm(80));
 }
+
+#[test]
+fn s18_neither_limit_can_be_met() {
+    let plan = solve(
+        &seed(),
+        &Trip {
+            budget: Some(mm(439)),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::OverGap, ("G>B>P", 130), ("P>G", 220), 460, 80)
+    );
+    assert_eq!(plan.budget_excess, Some(mm(21)));
+    assert_eq!(plan.minimum_budget_shortfall, Some(mm(1)));
+    assert!(
+        plan.reason.contains("21 m over your 439 m total limit"),
+        "{}",
+        plan.reason
+    );
+}
