@@ -197,3 +197,46 @@ async fn reset_response_matches_the_documented_example() {
         }
     }
 }
+
+#[tokio::test]
+async fn transport_errors_are_specific_json() {
+    let demo = Demo::new();
+    let none = Login::default();
+    let raw = |body: &str, kind: &str| {
+        Request::post("/plan")
+            .header(header::CONTENT_TYPE, kind)
+            .body(Body::from(body.to_string()))
+            .unwrap()
+    };
+    let cases = [
+        (demo.send(raw("{", "application/json")).await, 400),
+        (demo.send(raw("{}", "text/plain")).await, 415),
+        (
+            demo.send(raw(&" ".repeat(20_000), "application/json"))
+                .await,
+            413,
+        ),
+        (demo.send(raw("{}", "application/json")).await, 422),
+        (demo.plan(|b| b["graph_id"] = json!("city")).await, 404),
+        (
+            demo.plan(|b| b["trip"]["eligible"] = json!(true)).await,
+            422,
+        ),
+        (demo.get("/plan", &none).await, 405),
+        (demo.get("/reset", &none).await, 404),
+        (demo.post("/reset-demo", &none, &json!({})).await, 404),
+    ];
+    for (reply, status) in cases {
+        assert_eq!(reply.status.as_u16(), status, "{}", reply.text);
+        assert!(reply.body["error"]["code"].is_string(), "{}", reply.text);
+        assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
+    }
+    let overlap = demo
+        .plan(|b| b["trip"]["back"] = json!(["10:10", "10:30"]))
+        .await;
+    let error = &overlap.body["error"];
+    assert_eq!(error["code"], "overlapping_windows");
+    assert_eq!(error["message"], "Start your return at or after 10:15 am.");
+    assert_eq!(error["fields"][0]["path"], "trip.back[0]");
+    assert_eq!(error["fields"][0]["code"], "before_out_end");
+}
