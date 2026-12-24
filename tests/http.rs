@@ -675,3 +675,23 @@ async fn drafting_is_private_and_changes_nothing() {
     assert_eq!(demo.post("/draft", &login, &wrong).await.status, 422);
     assert_eq!(demo.fingerprint(), before);
 }
+
+#[tokio::test]
+async fn u05_public_responses_hold_nothing_private() {
+    let demo = Demo::new();
+    let none = Login::default();
+    let replies = [
+        demo.plan(|_| {}).await,
+        demo.get("/scenario", &none).await,
+        demo.get("/health", &none).await,
+        demo.get("/review/offers", &none).await,
+    ];
+    for reply in &replies {
+        let text = reply.text.to_lowercase();
+        for private in [
+            "tailor", "sim-", "consent", "evidence", "reviewer", "pending",
+        ] {
+            assert!(!text.contains(private), "{private} in {text}");
+        }
+    }
+}
