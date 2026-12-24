@@ -4,7 +4,7 @@ Plan the walk home, too.
 
 START HERE
 
-This is a human-readable engineering contract for Claude and the development team.
+This is a human-readable engineering contract for the coding assistant and the development team.
 Read implementation.md for behavior, todo.md for order and design.md for visuals.
 Create Cargo.toml and web/package.json in the project when implementing. Resolve
 compatible versions, commit Cargo.lock and web/package-lock.json and record the
@@ -14,7 +14,7 @@ Use Rust for the server, route engine, data validation, SQLite access, model
 adapter, evaluation CLI, fixture loader, reset tool and backend tests. Use no
 Python, pip, FastAPI, Python scripts, notebooks or Python-based model service.
 Keep React and TypeScript for the browser as in the supplied RestRelay brief.
-Claude is the coding agent. The in-app model is a separate, replaceable service.
+The coding assistant is a development tool. The in-app model is a separate, replaceable service.
 
 PRODUCT CONTRACT
 
