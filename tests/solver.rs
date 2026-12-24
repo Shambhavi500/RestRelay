@@ -84,3 +84,20 @@ fn expect(status: Status, out: (&str, u64), back: (&str, u64), total: u64, exces
         excess,
     )
 }
+
+#[test]
+fn s01_reset_warns_about_the_return() {
+    let snapshot = seed();
+    assert_eq!(snapshot.revision, 1);
+    let plan = solve(&snapshot, &trip()).unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::OverGap, ("G>B>P", 130), ("P>G", 220), 460, 80)
+    );
+    assert_eq!(plan.reason_code, "return_gap");
+    assert_eq!(
+        plan.reason,
+        "The bakery stops offering a seat at 11 am. The return has a 220 m stretch, 80 m above your preference."
+    );
+    assert!(plan.depends_on.is_empty());
+}
