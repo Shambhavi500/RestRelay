@@ -231,3 +231,25 @@ fn s10_withdrawal_restores_the_warning() {
     assert_eq!(shape(&plan), shape(&original));
     assert_eq!(plan.reason, original.reason);
 }
+
+#[test]
+fn s11_skip_bakery() {
+    let plan = solve(
+        &approved(),
+        &Trip {
+            skip: ["B".into()].into(),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::OverGap, ("G>P", 220), ("P>T>G", 140), 480, 80)
+    );
+    assert_eq!(plan.reason_code, "out_gap");
+    assert!(
+        plan.reason.starts_with("You chose to skip the bakery."),
+        "{}",
+        plan.reason
+    );
+}
