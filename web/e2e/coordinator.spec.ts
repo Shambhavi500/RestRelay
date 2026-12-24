@@ -134,3 +134,26 @@ test("U04 the coordinator can work by keyboard and cancel a withdrawal", async (
   await expect(withdraw).toBeFocused();
   await expect(page.getByText("Revision 1", { exact: true })).toBeVisible();
 });
+
+test("U05 nothing private reaches storage, addresses or the public bundle", async ({
+  page,
+  demo,
+}) => {
+  await demo.signIn(page);
+  await approveTailor(page);
+  await expect(page.getByText("Tailor is now approved.")).toBeVisible();
+  const kept = await page.evaluate(() => ({
+    local: { ...localStorage },
+    session: { ...sessionStorage },
+    cookie: document.cookie,
+    url: location.href,
+  }));
+  expect(kept).toEqual({ local: {}, session: {}, cookie: "", url: `${demo.origin}/coordinator` });
+  const script = await page.locator("script[src]").getAttribute("src");
+  const bundle = await (await page.request.get(demo.origin + script)).text();
+  expect(bundle).not.toContain(demo.secret);
+  expect(bundle).not.toMatch(/GEMINI_API_KEY|sim-tailor|sim-bakery/);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("You’re signed out.")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Tailor");
+});
