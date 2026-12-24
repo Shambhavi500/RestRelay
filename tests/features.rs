@@ -31,12 +31,12 @@ struct Demo {
     csrf: String,
 }
 
-fn build(dir: &TempDir, clock: &Clock) -> Router {
+fn build(dir: &TempDir, clock: &Clock, secret: Option<&str>) -> Router {
     router(AppState::new(
         Store::open(&dir.path().join("demo.sqlite3")).unwrap(),
         clock.clone(),
         ORIGIN.into(),
-        Some(SECRET.into()),
+        secret.map(String::from),
         Drafter::Manual,
         PathBuf::from("does-not-exist"),
     ))
@@ -46,7 +46,7 @@ impl Demo {
     fn new() -> Demo {
         let dir = tempfile::tempdir().unwrap();
         let clock = Clock::manual(Utc.with_ymd_and_hms(2031, 5, 6, 7, 8, 9).unwrap());
-        let app = build(&dir, &clock);
+        let app = build(&dir, &clock, Some(SECRET));
         Demo {
             dir,
             app,
@@ -358,9 +358,22 @@ async fn an_older_store_is_upgraded_without_losing_decisions() {
              PRAGMA user_version = 1;",
         )
         .unwrap();
-    demo.app = build(&demo.dir, &demo.clock);
+    demo.app = build(&demo.dir, &demo.clock, Some(SECRET));
     let (_, body) = demo.get("/destinations").await;
     assert_eq!(body["destinations"].as_array().unwrap().len(), 3);
     assert_eq!(body["destinations"][0]["revision"], 2);
     assert_eq!(body["destinations"][0]["seats"], json!([]));
+}
+
+#[tokio::test]
+async fn without_a_coordinator_messages_are_refused_openly() {
+    let mut demo = Demo::new();
+    let removal = json!({"kind": "remove", "shop": "Bakery"});
+    assert_eq!(demo.get("/destinations").await.1["takes_messages"], true);
+    assert_eq!(demo.post("/messages", removal.clone()).await.0, 201);
+    demo.app = build(&demo.dir, &demo.clock, None);
+    assert_eq!(demo.get("/destinations").await.1["takes_messages"], false);
+    let (status, body) = demo.post("/messages", removal).await;
+    assert_eq!(status, 503);
+    assert_eq!(body["error"]["code"], "no_coordinator");
 }
