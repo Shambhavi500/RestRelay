@@ -1,54 +1,57 @@
-import { list, metres, unbroken } from "./format";
-import type { Leg, Plan } from "./types";
+import { list, metres, plain } from "./format";
+import type { Plan } from "./types";
 
 export function headline(plan: Plan): string {
   switch (plan.status) {
     case "fits":
-      return `Both walks fit your ${metres(plan.max_gap_m)} preference.`;
+      return "Yes, you can sit down often enough on both walks.";
     case "over_budget":
-      return `This trip is ${metres(plan.budget_excess_m ?? 0)} over your total limit.`;
+      return "This trip is longer than your total limit.";
     case "over_gap": {
-      const [out, back] = [plan.out?.excess_m ?? 0, plan.back?.excess_m ?? 0];
-      if (out && back) {
-        return out === back
-          ? `Both walks are ${metres(out)} over your preference.`
-          : `The walk there is ${metres(out)} over your preference, and the walk home is ${metres(back)} over.`;
-      }
-      return out
-        ? `The walk there is ${metres(out)} over your preference.`
-        : `The walk home is ${metres(back)} over your preference.`;
+      const [there, home] = [plan.out?.excess_m ?? 0, plan.back?.excess_m ?? 0];
+      if (there && home) return "Both walks have a long stretch with no seat.";
+      return `The walk ${there ? "there" : "home"} has a long stretch with no seat.`;
     }
-    // These two are complete sentences already.
     case "unknown_turnaround":
+      return "We can’t be sure you can sit down when you get there.";
     case "no_checked_path":
-      return unbroken(plan.reason);
+      return "We don’t have a checked path for this trip.";
   }
 }
 
-/** Sentences under the headline. */
-export function explanation(plan: Plan): string[] {
+/** The figure that matters most, in a sentence. */
+export function mainPoint(plan: Plan): string {
+  const longest = Math.max(plan.out?.max_gap_m ?? 0, plan.back?.max_gap_m ?? 0);
+  switch (plan.status) {
+    case "fits":
+      return `The most you will walk without a seat is ${metres(longest)}.`;
+    case "over_gap":
+      return `You would walk ${metres(longest)} without a seat. You asked for no more than ${metres(plan.max_gap_m)}.`;
+    case "over_budget":
+      return `It is ${metres(plan.budget_excess_m ?? 0)} over the limit you set for both walks.`;
+    default:
+      return plain(plan.reason);
+  }
+}
+
+/** Why it happened, without repeating the distances shown beside it. */
+export function why(plan: Plan): string[] {
   const sentences: string[] = [];
   if (plan.status === "over_gap") {
-    sentences.push(`You chose up to ${metres(plan.max_gap_m)} between seats. ${plan.reason}`);
+    sentences.push(
+      ...(plan.reason.match(/[^.]+\./g) ?? [])
+        .map((sentence) => sentence.trim())
+        .filter((sentence) => !/ has a \d+ m stretch/.test(sentence)),
+    );
   }
   if (plan.status === "over_budget") sentences.push(plan.reason);
-  if (plan.status === "fits") {
-    const detours = [detour("walk there", plan.out), detour("return", plan.back)].filter(Boolean);
-    const longest = Math.max(plan.out?.max_gap_m ?? 0, plan.back?.max_gap_m ?? 0);
-    sentences.push([...detours, `Your longest stretch is ${metres(longest)}.`].join(" "));
-    const essential = plan.depends_on.map((id) => plan.labels[id] ?? "one place");
-    if (essential.length) {
-      sentences.push(
-        `This plan relies on the seat${essential.length > 1 ? "s" : ""} at ${list(essential)}. ${
-          essential.length > 1 ? "If either is withdrawn" : "If it is withdrawn"
-        }, these walks no longer fit.`,
-      );
-    }
+  if (plan.status === "fits" && plan.depends_on.length) {
+    const names = list(plan.depends_on.map((id) => `the ${(plan.labels[id] ?? "").toLowerCase()}`));
+    sentences.push(
+      plan.depends_on.length > 1
+        ? `You need the seats at ${names}. Check again just before you go.`
+        : `You need the seat at ${names}. Check again just before you go.`,
+    );
   }
-  return [...sentences, ...plan.notes].map(unbroken);
-}
-
-function detour(name: string, leg: Leg | null): string | null {
-  if (!leg || leg.direct_m === null || leg.total_m <= leg.direct_m) return null;
-  return `The ${name} is ${metres(leg.total_m - leg.direct_m)} longer than the direct walk.`;
+  return [...sentences, ...plan.notes].map(plain);
 }
