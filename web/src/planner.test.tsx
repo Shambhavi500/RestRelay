@@ -69,6 +69,7 @@ function answer(limit: number, change: Partial<Plan> = {}): Plan {
 type Pending = { reply: (body: unknown, status?: number) => void; fail: () => void };
 let plans: Pending[];
 let options: unknown[];
+let takesMessages: boolean;
 
 const FITS = "Yes, you can sit down often enough on both walks.";
 const OVER = "Both walks have a long stretch with no seat.";
@@ -77,13 +78,19 @@ const heading = (name: string) => screen.findByRole("heading", { level: 2, name 
 beforeEach(() => {
   plans = [];
   options = [];
+  takesMessages = true;
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) => {
       if (path === "/destinations") {
-        return Promise.resolve(Response.json({ mode: "simulation", destinations: [destination] }));
+        const body = { mode: "simulation", takes_messages: takesMessages, destinations: [destination] };
+        return Promise.resolve(Response.json(body));
+      }
+      if (path === "/session") {
+        const error = { code: "signed_out", message: "Sign in to continue.", fields: [] };
+        return Promise.resolve(Response.json({ error }, { status: 401 }));
       }
       if (path === "/suggest") {
         return Promise.resolve(Response.json({ epoch: "e1", revision: 1, options }));
@@ -189,4 +196,20 @@ test("a missing path never shows a distance", async () => {
   expect(screen.getByText("We don’t have a checked path home.")).toBeVisible();
   expect(screen.queryByText(/Both walks together/)).toBeNull();
   expect(document.body.textContent).not.toMatch(/\b0\smetres/);
+});
+
+test("a site without a coordinator says so instead of taking a shop’s message", async () => {
+  takesMessages = false;
+  window.history.replaceState(null, "", "/offer");
+  render(<App />);
+  expect(await screen.findByText("We can’t take offers here yet.")).toBeVisible();
+  expect(screen.queryByRole("radio")).toBeNull();
+});
+
+test("nobody is asked for a secret where nobody can sign in", async () => {
+  takesMessages = false;
+  window.history.replaceState(null, "", "/coordinator");
+  render(<App />);
+  expect(await screen.findByText("There is no coordinator here yet.")).toBeVisible();
+  expect(screen.queryByLabelText("Reviewer secret")).toBeNull();
 });
