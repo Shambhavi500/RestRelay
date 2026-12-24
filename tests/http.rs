@@ -168,3 +168,32 @@ fn approval(epoch: &Value, revision: u64) -> Value {
         "evidence_ref": "sim-tailor-terms-01", "consent_ref": "sim-tailor-permission-01"
     })
 }
+
+#[tokio::test]
+async fn reset_response_matches_the_documented_example() {
+    let demo = Demo::new();
+    let reply = demo.plan(|_| {}).await;
+    assert_eq!(reply.status, StatusCode::OK);
+    assert_eq!(reply.headers[header::CACHE_CONTROL], "no-store");
+    let guide = include_str!("../implementation.md");
+    let section = guide.split("### 6.2").nth(1).unwrap();
+    let block = section
+        .split("```json")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap();
+    let expected: Value = serde_json::from_str(block).unwrap();
+    for (key, value) in expected.as_object().unwrap() {
+        if key == "epoch" {
+            assert_ne!(&reply.body[key], value);
+        } else if key == "out" || key == "back" {
+            for (inner, value) in value.as_object().unwrap() {
+                assert_eq!(&reply.body[key][inner], value, "{key}.{inner}");
+            }
+        } else {
+            assert_eq!(&reply.body[key], value, "{key}");
+        }
+    }
+}
