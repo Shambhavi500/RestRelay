@@ -1,76 +1,76 @@
+/* One page to carry, readable in black and white. */
 @media print {
-  .top-nav,
-  .skip-link,
-  .footer,
-  .trip-form,
+  @page {
+    margin: 12mm;
+  }
+  :root,
+  :root[data-size] {
+    font-size: 11pt;
+  }
+  .side,
+  .foot,
   .no-print,
-  .disclosure svg,
-  .coordinator,
-  .jump,
-  .intro p {
+  .better,
+  .undo,
+  .skip-link,
+  .problem .button {
     display: none !important;
   }
   .print-only {
     display: block;
   }
-  /* Spacing is in rem, so this tightens the page to one sheet. */
-  html {
-    font-size: 12px;
-  }
-  body {
-    font-size: 11pt;
-  }
-  h1 {
-    font-size: 20pt;
-  }
-  h2 {
-    font-size: 16pt;
-  }
-  h3 {
-    font-size: 13pt;
-  }
-  #root {
-    display: block;
-  }
-  main,
-  .planner,
-  .intro {
+  .frame,
+  .content {
     display: block;
     padding: 0;
-    margin: 0;
   }
-  .intro {
-    margin-bottom: 1.5rem;
+  .page {
+    gap: 0.6rem;
+    max-width: none;
+    padding: 0.6rem 0;
   }
-  .hint,
-  dt {
-    font-size: 10pt;
+  .page > section {
+    gap: 0.4rem;
   }
-  .simulation {
+  .walk {
+    padding: 0.5rem 0;
+    border-top: 1pt solid #000;
+    border-radius: 0;
     background: none;
-    border: 0;
-  }
-  /* Seat details are always printed, open or not. */
-  .stop-body[hidden] {
-    display: block !important;
-  }
-  .stop,
-  .stretch,
-  .verdict,
-  .notice {
     break-inside: avoid;
   }
-  .disclosure {
-    min-height: 0;
+  .verdict {
+    padding: 0.7rem;
+    background: none !important;
   }
-  .result,
-  .result * {
-    color: #000 !important;
+  .verdict > .icon {
+    width: 2rem;
+    height: 2rem;
   }
-  .bar,
-  .bar span,
-  .seat-mark,
-  .status-icon {
-    print-color-adjust: exact;
+  .seat-list .place-picture {
+    width: 3.2rem;
+  }
+  .road {
+    background: none;
+    border-block: 1.5pt solid #000;
+  }
+  .far .road {
+    border-block: 1.5pt dashed #000;
+  }
+  .far-note,
+  .rest .stop-note,
+  .milestone.far strong {
+    color: #000;
+  }
+  .milestone .cap,
+  .milestone.far .cap {
+    background: none;
+  }
+  .seat-list {
+    gap: 0;
+  }
+  .seat-list li {
+    padding: 0.4rem 0;
+    break-inside: avoid;
   }
 }
