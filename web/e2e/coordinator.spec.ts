@@ -204,3 +204,13 @@ test("E7 a lost answer shows the latest record instead of sending again", async 
   await expect(page.getByRole("button", { name: "Reopen Bakery" })).toBeVisible();
   expect(reviews).toBe(1);
 });
+
+test("E7 an ended session clears private data and says so", async ({ page, demo }) => {
+  await demo.signIn(page);
+  await page.getByRole("button", { name: "Review Tailor" }).click();
+  demo.reset();
+  await page.getByRole("button", { name: "Withdraw Tailor" }).click();
+  await page.getByRole("button", { name: "Confirm: withdraw" }).click();
+  await expect(page.getByRole("alert")).toContainText("Your session has ended.");
+  await expect(page.locator("body")).not.toContainText("Tailor");
+});
