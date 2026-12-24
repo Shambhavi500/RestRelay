@@ -197,3 +197,16 @@ fn s07_budget_one_metre_short() {
         "The shortest option with enough breaks is 500 m. Your total limit is 499 m."
     );
 }
+
+#[test]
+fn s08_budget_exact_fits() {
+    let plan = solve(
+        &approved(),
+        &Trip {
+            budget: Some(mm(500)),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(plan.status, Status::Fits);
+}
