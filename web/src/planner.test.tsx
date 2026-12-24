@@ -143,3 +143,14 @@ test("U01 a background check that finishes late cannot replace a newer answer", 
   expect(screen.getByRole("heading", { name: named("Both walks fit your 220 m preference.") }))
     .toBeVisible();
 });
+
+test("rechecks every 30 seconds while visible", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    await start();
+    await act(async () => vi.advanceTimersByTime(30_000));
+    await waitFor(() => expect(plans).toHaveLength(2));
+  } finally {
+    vi.useRealTimers();
+  }
+});
