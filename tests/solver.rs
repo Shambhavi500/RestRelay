@@ -316,3 +316,22 @@ fn s14_no_checked_path_out_keeps_the_return() {
     assert!(plan.back.is_some());
     assert_eq!(plan.total, None);
 }
+
+#[test]
+fn s15_stairs_filter() {
+    let mut snapshot = seed();
+    edge(&mut snapshot, "G", "B").stairs = true;
+    let avoiding = solve(&snapshot, &trip()).unwrap();
+    assert_ne!(avoiding.out.as_ref().unwrap().path.id, "G>B>P");
+    assert!(avoiding.reason.contains("stairs"), "{}", avoiding.reason);
+    let allowed = solve(
+        &snapshot,
+        &Trip {
+            avoid_stairs: false,
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(allowed.out.as_ref().unwrap().path.id, "G>B>P");
+    assert_eq!(allowed.out.unwrap().largest.length, mm(130));
+}
