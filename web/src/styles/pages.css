@@ -1,0 +1,551 @@
+/* A milestone: a white stone with a painted cap. */
+.milestone {
+  display: inline-grid;
+  justify-items: center;
+  align-content: end;
+  position: relative;
+  width: 5.4rem;
+  height: 5.9rem;
+  padding-bottom: 0.45rem;
+  overflow: hidden;
+  border: 0.16rem solid var(--ink);
+  border-radius: 2.7rem 2.7rem 0.2rem 0.2rem;
+  background: linear-gradient(90deg, #fff 88%, #dfe5e1 88%);
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+.milestone .cap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2.05rem;
+  background: var(--stone-yellow);
+  border-bottom: 0.12rem solid var(--ink);
+}
+.milestone strong {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.milestone.far .cap {
+  background: var(--red);
+}
+.milestone.far strong {
+  color: var(--red);
+}
+.place-picture {
+  display: block;
+  width: 5rem;
+  height: auto;
+  flex: none;
+}
+
+/* Home */
+.home {
+  gap: 2.4rem;
+  max-width: none;
+  padding-top: 0;
+}
+.hero {
+  width: calc(100% + 2 * clamp(1rem, 4vw, 3rem));
+  max-width: none;
+  margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem));
+}
+.scene {
+  display: block;
+  width: 100%;
+  height: clamp(9.5rem, 34vw, 20rem);
+  border-bottom: 0.25rem solid var(--ink);
+}
+.hero-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+  justify-items: start;
+  padding: 1.8rem clamp(1rem, 4vw, 3rem) 0;
+}
+.hero-words h1 {
+  max-width: 19em;
+}
+.home > section {
+  max-width: 68rem;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+.choices a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  min-height: 6rem;
+  padding: 1rem 1.2rem;
+  border-radius: 0.8rem;
+  background: var(--stone-yellow);
+  box-shadow: 0 0.25rem 0 #a87c00;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+:root[data-contrast="strong"] .choices a {
+  border: 0.2rem solid #000;
+  background: #fff;
+  box-shadow: 0 0.25rem 0 #000;
+}
+.choices a:hover strong {
+  text-decoration: underline;
+}
+.choices .icon {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+.choices span {
+  display: grid;
+}
+.choices strong {
+  font-size: 1.2rem;
+}
+
+/* The answer */
+.when {
+  font-size: 1.1rem;
+}
+.verdict {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 1.2rem;
+  width: 100%;
+  padding: 1.4rem;
+  border: 0.18rem solid var(--ink);
+  border-radius: 0.9rem;
+}
+.verdict > .icon {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.verdict > div {
+  display: grid;
+  gap: 0.6rem;
+}
+.verdict h2,
+.verdict h1 {
+  font-size: clamp(1.4rem, 1.1rem + 1.4vw, 1.9rem);
+}
+.verdict.care {
+  background: var(--stone-yellow);
+}
+.verdict.good {
+  background: var(--leaf-pale);
+}
+.verdict.good > .icon {
+  color: var(--leaf);
+}
+.verdict.old {
+  border-style: dashed;
+}
+.main-point {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.total {
+  font-size: 1.15rem;
+}
+
+/* A walk as a street: places, and road as long as the distance. */
+.walk {
+  container-type: inline-size;
+  padding: 1.3rem;
+  border-radius: 0.9rem;
+  background: var(--sky);
+}
+:root[data-contrast="strong"] .walk {
+  border: 0.2rem solid #000;
+}
+.street {
+  display: flex;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+.stop {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  flex: none;
+  width: 6.4rem;
+  text-align: center;
+  line-height: 1.25;
+}
+.stop-name {
+  margin-top: 0.4rem;
+  font-weight: 800;
+}
+.rest .stop-note {
+  font-weight: 700;
+  color: var(--leaf);
+}
+.stretch {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  flex: 1 1 0;
+  min-width: 5.6rem;
+  /* The road runs on behind the places at each end. */
+  margin-inline: -1rem;
+}
+.stretch .milestone {
+  width: 4.7rem;
+  height: 4.7rem;
+  border-radius: 2.35rem 2.35rem 0 0;
+}
+.stretch .milestone .cap {
+  height: 1.35rem;
+}
+.stretch .milestone strong {
+  font-size: 1.5rem;
+}
+.road {
+  width: 100%;
+  height: 0.85rem;
+  border-block: 0.12rem solid var(--ink);
+  background: repeating-linear-gradient(90deg, #fff 0 0.9rem, transparent 0.9rem 1.8rem) center / 100%
+    0.14rem no-repeat var(--road);
+}
+.far .road {
+  background-color: var(--red);
+}
+.far-note {
+  margin-top: 0.4rem;
+  color: var(--red);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.seat-list {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+.seat-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.3rem;
+  padding: 1rem 0;
+  border-top: 0.1rem solid var(--line);
+}
+.seat-list li > div {
+  flex: 1 1 13rem;
+}
+.left-out .place-picture {
+  opacity: 0.45;
+}
+.hours {
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+.day {
+  max-width: 26rem;
+  margin-top: 0.5rem;
+}
+.day > div {
+  position: relative;
+  height: 1.1rem;
+  border: 0.12rem solid var(--ink);
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background: #fff;
+}
+.day > div span {
+  position: absolute;
+  inset-block: 0;
+  background: var(--bench);
+}
+.day p {
+  display: flex;
+  justify-content: space-between;
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.places > section {
+  padding-top: 0.8rem;
+}
+.empty {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.bench-picture {
+  width: 10rem;
+}
+
+/* Settings and help */
+.sample {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.6rem;
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+.sample.larger {
+  font-size: 1.6rem;
+}
+.sample.largest {
+  font-size: 2.1rem;
+}
+.steps {
+  display: grid;
+  gap: 1.4rem;
+}
+.steps li {
+  display: flex;
+  gap: 1.2rem;
+}
+.steps .icon {
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0.6rem;
+  border-radius: 0.8rem;
+  background: var(--bench);
+  color: #fff;
+}
+.steps h2 {
+  font-size: 1.2rem;
+}
+.questions {
+  width: 100%;
+  border-bottom: 0.1rem solid var(--line);
+}
+details {
+  width: 100%;
+  border-top: 0.1rem solid var(--line);
+}
+summary {
+  min-height: 3.4rem;
+  padding: 0.8rem 0.3rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+summary::marker {
+  color: var(--bench);
+}
+details > p {
+  max-width: 36rem;
+  padding: 0 0.3rem 1.2rem 1.5rem;
+}
+
+/* Coordinator */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+  padding-bottom: 0.8rem;
+  border-bottom: 0.15rem solid var(--ink);
+}
+.tabs a,
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: 0.3rem 1.1rem;
+  border: 0.12rem solid var(--ink);
+  border-radius: 0.6rem;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tabs a[aria-current] {
+  background: var(--bench);
+  color: #fff;
+}
+.tabs button {
+  margin-left: auto;
+  border-color: transparent;
+  text-decoration: underline;
+}
+.messages {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+.messages li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem 1.2rem;
+  padding: 1.2rem;
+  border: var(--line-width) solid var(--line);
+  border-radius: 0.8rem;
+}
+.messages .icon {
+  color: var(--bench);
+}
+.messages li > .icon {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.messages .buttons {
+  grid-column: 2;
+}
+.state {
+  font-weight: 750;
+}
+.state.approved {
+  color: var(--leaf);
+}
+.state.withdrawn,
+.state.rejected,
+.state.disputed {
+  color: var(--red);
+}
+.seat-title {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+.nudge {
+  width: 100%;
+  padding: 1rem 1.2rem;
+  border-radius: 0.8rem;
+  background: var(--stone-yellow);
+}
+blockquote {
+  padding: 1rem 1.2rem;
+  border-radius: 0.8rem;
+  background: var(--sky);
+}
+details .buttons {
+  margin-block: 1rem;
+}
+.suggestion {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1.2rem;
+}
+mark {
+  background: var(--stone-yellow);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.2rem;
+  width: 100%;
+}
+.fields > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.desk section ul:not([class]) {
+  padding-left: 1.3rem;
+  list-style: disc;
+}
+.confirm {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.2rem;
+  border: var(--line-width) solid var(--ink);
+  border-radius: 0.8rem;
+}
+.log {
+  width: 100%;
+}
+.log li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 0.1rem solid var(--line);
+}
+.log time {
+  color: var(--soft);
+}
+
+/* With too little room, the street runs down the page. */
+@container (max-width: 37rem) {
+  .street {
+    flex-direction: column;
+  }
+  .stop {
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+    align-content: center;
+    justify-items: start;
+    column-gap: 1rem;
+    width: 100%;
+    text-align: left;
+  }
+  .stop .place-picture {
+    grid-row: 1 / 3;
+    width: 4.6rem;
+  }
+  .stop-name {
+    align-self: end;
+    margin: 0;
+  }
+  .stretch {
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 1rem;
+    flex: none;
+    margin: 0;
+    padding: 0.5rem 0;
+  }
+  .road {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    justify-self: center;
+    width: 0.95rem;
+    height: calc(100% + 1rem);
+    min-height: 6rem;
+    border-block: 0;
+    border-inline: 0.12rem solid var(--ink);
+    background: repeating-linear-gradient(#fff 0 0.9rem, transparent 0.9rem 1.8rem) center / 0.14rem
+      100% no-repeat var(--road);
+  }
+  .stretch .milestone {
+    grid-column: 2;
+    border-radius: 2.35rem 2.35rem 0.2rem 0.2rem;
+  }
+  .far-note {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+@container (max-width: 12rem) {
+  .stop,
+  .stretch {
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+    column-gap: 0.6rem;
+  }
+  .stop .place-picture {
+    width: 2.6rem;
+  }
+}
+@media (max-width: 30rem) {
+  .verdict {
+    flex-direction: column;
+  }
+  .messages .buttons {
+    grid-column: 1 / -1;
+  }
+  .log li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+}
