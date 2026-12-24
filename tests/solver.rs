@@ -253,3 +253,27 @@ fn s11_skip_bakery() {
         plan.reason
     );
 }
+
+#[test]
+fn s12_skip_tailor_then_undo() {
+    let snapshot = approved();
+    let skipped = solve(
+        &snapshot,
+        &Trip {
+            skip: ["T".into()].into(),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&skipped),
+        expect(Status::OverGap, ("G>B>P", 130), ("P>G", 220), 460, 80)
+    );
+    assert!(
+        skipped.reason.starts_with("You chose to skip the tailor."),
+        "{}",
+        skipped.reason
+    );
+    let undone = solve(&snapshot, &trip()).unwrap();
+    assert_eq!((undone.status, undone.total), (Status::Fits, Some(mm(500))));
+}
