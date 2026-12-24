@@ -209,3 +209,40 @@ async fn provider_request_is_minimal_and_stateless() {
     assert_eq!(input["untrusted_message"], CLEAR);
     assert!(!body["system_instruction"].as_str().unwrap().contains(CLEAR));
 }
+
+#[tokio::test]
+async fn m02_provider_failures_fall_back_to_manual() {
+    let ok = ResponseTemplate::new(200);
+    let blocked = json!({"status": "failed", "steps": []});
+    let cases = [
+        (ResponseTemplate::new(429), "provider_rate_limited"),
+        (ResponseTemplate::new(403), "provider_refused_key"),
+        (ResponseTemplate::new(500), "provider_unavailable"),
+        (ok.clone().set_body_string("<html>"), "invalid_response"),
+        (ok.clone().set_body_json(blocked), "invalid_response"),
+        (
+            ok.clone().set_body_json(interaction("{}")),
+            "invalid_response",
+        ),
+        (
+            ok.clone().set_body_string("x".repeat(70_000)),
+            "invalid_response",
+        ),
+        (ok.set_delay(Duration::from_secs(2)), "provider_timeout"),
+    ];
+    for (template, code) in cases {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(template)
+            .expect(1)
+            .mount(&server)
+            .await;
+        let draft = drafter(&server, Duration::from_millis(400))
+            .await
+            .draft(CLEAR, &context())
+            .await;
+        assert_eq!(draft.warnings, [code]);
+        assert_eq!(draft.mode, Mode::Manual, "{code}");
+        assert!(draft.proposal.is_none() && draft.model_id.is_none());
+    }
+}
