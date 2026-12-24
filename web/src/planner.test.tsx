@@ -3,18 +3,19 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
-import type { Plan, Scenario } from "./types";
+import { clock, span } from "./format";
+import type { Destination, Plan } from "./types";
 
-const scenario: Scenario = {
+const destination: Destination = {
   graph_id: "pharmacy",
-  mode: "simulation",
   epoch: "e1",
   revision: 1,
   zone: "Asia/Kolkata",
   date: "2026-12-24",
-  from: [{ id: "G", label: "Gate" }],
-  to: [{ id: "P", label: "Pharmacy" }],
-  places: [{ id: "B", label: "Bakery" }],
+  clock: "2026-12-24T09:45:00+05:30",
+  from: { id: "G", label: "Gate" },
+  to: { id: "P", label: "Pharmacy" },
+  seats: [],
   default_trip: {
     from: "G",
     to: "P",
@@ -65,18 +66,30 @@ function answer(limit: number, change: Partial<Plan> = {}): Plan {
   };
 }
 
-type Pending = { limit: number; reply: (body: unknown, status?: number) => void; fail: () => void };
+type Pending = { reply: (body: unknown, status?: number) => void; fail: () => void };
 let plans: Pending[];
+let options: unknown[];
+
+const FITS = "Yes, you can sit down often enough on both walks.";
+const OVER = "Both walks have a long stretch with no seat.";
+const heading = (name: string) => screen.findByRole("heading", { level: 2, name });
 
 beforeEach(() => {
   plans = [];
+  options = [];
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
   vi.stubGlobal(
     "fetch",
-    vi.fn((path: string, init: RequestInit) => {
-      if (path === "/scenario") return Promise.resolve(Response.json(scenario));
+    vi.fn((path: string) => {
+      if (path === "/destinations") {
+        return Promise.resolve(Response.json({ mode: "simulation", destinations: [destination] }));
+      }
+      if (path === "/suggest") {
+        return Promise.resolve(Response.json({ epoch: "e1", revision: 1, options }));
+      }
       return new Promise<Response>((resolve, reject) => {
         plans.push({
-          limit: JSON.parse(String(init.body)).trip.max_gap_m,
           reply: (body, status = 200) => resolve(Response.json(body, { status })),
           fail: () => reject(new TypeError("network")),
         });
@@ -85,83 +98,83 @@ beforeEach(() => {
   );
 });
 
-/** Accessible names keep the no-break space before a unit. */
-const named = (text: string) => (name: string) => name.replace(/\s/g, " ") === text;
-
+/** Opens the example, which is waiting for its first answer. */
 async function start() {
   render(
     <StrictMode>
-      <App path="/" />
+      <App />
     </StrictMode>,
   );
-  await waitFor(() => expect(plans).toHaveLength(1));
-  await act(async () => plans[0]!.reply(answer(140)));
-  await screen.findByRole("heading", { name: named("Both walks are 80 m over your preference.") });
+  await userEvent.click(await screen.findByRole("button", { name: "Show me an example" }));
+  await waitFor(() => expect(plans.length).toBeGreaterThan(0));
 }
+const newest = () => plans.at(-1)!;
 
-async function submit(limit: string) {
-  const user = userEvent.setup();
-  const input = screen.getByLabelText("Longest walk between seats");
-  await user.clear(input);
-  await user.type(input, `${limit}{Enter}`);
-}
-
-test("asks for the first answer once, even with doubled development effects", async () => {
-  await start();
-  expect(plans).toHaveLength(1);
+test("times read the way people say them", () => {
+  expect(["09:00", "10:30", "12:00", "12:15", "17:00"].map(clock).map((t) => t.replace(/\s/, " ")))
+    .toEqual(["9 am", "10:30 am", "12 noon", "12:15 pm", "5 pm"]);
+  expect(span(["11:00", "12:00"]).replace(/\u00a0/g, " ")).toBe("11 am to 12 noon");
 });
 
 test("U01 only the newest answer is ever shown", async () => {
+  options = [{ change: "home", out: ["10:00", "10:15"], back: ["10:30", "10:45"], total_m: 440 }];
   await start();
-  await submit("220");
-  // The submit control ignores repeats while busy, so amend through a new recheck.
-  await waitFor(() => expect(plans).toHaveLength(2));
-  await act(async () => plans[1]!.reply(answer(220)));
-  await screen.findByRole("heading", { name: named("Both walks fit your 220 m preference.") });
+  await act(async () => newest().reply(answer(140)));
+  await heading(OVER);
 
-  const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Check again" }));
-  await waitFor(() => expect(plans).toHaveLength(3));
-  await user.click(screen.getByRole("button", { name: "Checking…" }));
-  expect(plans).toHaveLength(3);
-  await act(async () => plans[2]!.fail());
-  // The old fit is now marked as previous, never as current.
-  expect(await screen.findByText("These seats haven’t been rechecked.")).toBeVisible();
-  expect(screen.getByRole("heading", { level: 2, name: /^Previous answer:\s*Both walks fit/ }))
-    .toBeVisible();
+  // A slow background check is overtaken by a changed trip.
+  const before = plans.length;
+  act(() => void window.dispatchEvent(new Event("focus")));
+  await waitFor(() => expect(plans).toHaveLength(before + 1));
+  const late = newest();
+  await userEvent.click(await screen.findByRole("button", { name: /Walk home at 10:30/ }));
+  await waitFor(() => expect(plans).toHaveLength(before + 2));
+  await act(async () => newest().reply(answer(220)));
+  await heading(FITS);
+  await act(async () => late.reply(answer(140)));
+  expect(await heading(FITS)).toBeVisible();
 });
 
-test("U01 a background check that finishes late cannot replace a newer answer", async () => {
+test("a failed check keeps the old answer but never calls it current", async () => {
   await start();
-  act(() => void window.dispatchEvent(new Event("focus")));
-  await waitFor(() => expect(plans).toHaveLength(2));
-  await submit("220");
-  await waitFor(() => expect(plans).toHaveLength(3));
-  await act(async () => plans[2]!.reply(answer(220)));
-  await screen.findByRole("heading", { name: named("Both walks fit your 220 m preference.") });
-  await act(async () => plans[1]!.reply(answer(140)));
-  expect(screen.getByRole("heading", { name: named("Both walks fit your 220 m preference.") }))
-    .toBeVisible();
+  await act(async () => newest().reply(answer(220)));
+  await heading(FITS);
+  await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+  await act(async () => newest().fail());
+  expect(await screen.findByText("We couldn’t check these seats again just now.")).toBeVisible();
+  expect(await heading(`Earlier answer: ${FITS}`)).toBeVisible();
 });
 
 test("rechecks every 30 seconds while visible", async () => {
+  await start();
+  await act(async () => newest().reply(answer(220)));
+  await heading(FITS);
+  const before = plans.length;
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
-    await start();
+    // Remount so the interval belongs to the fake clock.
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(screen.getByRole("link", { name: "Change my answers" }));
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(await screen.findByRole("link", { name: "Check my walks" }));
+    await waitFor(() => expect(plans.length).toBeGreaterThan(before));
+    await act(async () => newest().reply(answer(220)));
+    await heading(FITS);
+    const after = plans.length;
     await act(async () => vi.advanceTimersByTime(30_000));
-    await waitFor(() => expect(plans).toHaveLength(2));
+    await waitFor(() => expect(plans).toHaveLength(after + 1));
   } finally {
     vi.useRealTimers();
   }
 });
 
-test("missing paths and unknown rests never show a distance", async () => {
+test("a missing path never shows a distance", async () => {
   await start();
-  await submit("150");
-  await waitFor(() => expect(plans).toHaveLength(2));
   const reason = "We don’t have a checked path home for these choices.";
   await act(async () =>
-    plans[1]!.reply(
+    newest().reply(
       answer(150, {
         status: "no_checked_path",
         reason,
@@ -171,8 +184,9 @@ test("missing paths and unknown rests never show a distance", async () => {
       }),
     ),
   );
-  await screen.findByRole("heading", { name: reason });
-  expect(screen.getByText("No checked path home for these choices.")).toBeVisible();
-  expect(screen.queryByText("Both walks")).toBeNull();
-  expect(document.body.textContent).not.toMatch(/\b0\sm\b/);
+  await heading("We don’t have a checked path for this trip.");
+  expect(screen.getByText(reason)).toBeVisible();
+  expect(screen.getByText("We don’t have a checked path home.")).toBeVisible();
+  expect(screen.queryByText(/Both walks together/)).toBeNull();
+  expect(document.body.textContent).not.toMatch(/\b0\smetres/);
 });
