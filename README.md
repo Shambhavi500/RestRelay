@@ -65,3 +65,33 @@ These studies show that benches matter and how to design for older people. They 
 |---|---|
 | ![A yellow answer: the walk home has a long stretch with no seat, with buttons for 10:30 and 10:45](docs/images/answer-not-yet.png) | ![A green answer: yes, you can sit down often enough on both walks](docs/images/answer-yes.png) |
 
+## A look around
+
+### Plan a trip, one question at a time
+
+![How far can you walk before you need to sit down? Four milestones from 100 to 240 metres](docs/images/question-distance.png)
+
+### See where you can sit
+
+![A list of seats with their hours drawn on a bar](docs/images/places.png)
+
+### Offer a seat
+
+A shop can offer a chair, or ask to be taken off the list. Nothing changes for walkers until a coordinator has checked it.
+
+![Do you have a seat to share? Two large choices](docs/images/offer.png)
+
+### Check every seat by hand
+
+The coordinator compares the shop's times with the record, confirms permission separately, and only then approves.
+
+![The coordinator's page for the tailor, with the shop's message, the times and two boxes to tick](docs/images/coordinator-check.png)
+
+### On a phone
+
+<p>
+  <img src="docs/images/phone-home.png" width="31%" alt="The home page on a phone">
+  <img src="docs/images/phone-answer.png" width="31%" alt="The answer on a phone">
+  <img src="docs/images/phone-walk.png" width="31%" alt="The walk home drawn as a street running down the phone">
+</p>
+
