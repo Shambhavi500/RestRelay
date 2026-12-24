@@ -228,3 +228,11 @@ npm --prefix web run test:e2e
 
 Browser tests need `cargo build`, a web build and `npx playwright install chromium` inside `web/`. They also run automated accessibility checks. Nobody has tested with a screen reader yet.
 
+## Privacy
+
+- We never ask for a name, a health condition or a location.
+- Your answers stay in your browser tab. The server doesn't store or log trips.
+- A shop's message holds a shop name and times only.
+- Reading aloud uses only voices already on your device.
+- In `gemini` mode the pasted message goes to Google, so personal details must be removed first.
+
