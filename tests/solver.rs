@@ -352,3 +352,22 @@ fn s16_equality_fits_directly() {
     );
     assert!(plan.depends_on.is_empty());
 }
+
+#[test]
+fn s17_budget_forces_two_direct_walks() {
+    let plan = solve(
+        &seed(),
+        &Trip {
+            budget: Some(mm(440)),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        shape(&plan),
+        expect(Status::OverGap, ("G>P", 220), ("P>G", 220), 440, 80)
+    );
+    assert_eq!(plan.reason_code, "both_gaps");
+    assert_eq!(plan.budget_excess, Some(mm(0)));
+    assert_eq!(plan.out.unwrap().excess, mm(80));
+}
