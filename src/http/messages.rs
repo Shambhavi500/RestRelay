@@ -62,6 +62,14 @@ pub async fn send(
     body: Result<Bytes, BytesRejection>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     check_origin(&state, &headers)?;
+    // Without a coordinator nobody could ever read it.
+    if state.secret.is_none() {
+        return Err(ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "no_coordinator",
+            "This site can’t take messages yet, because no coordinator is set up.",
+        ));
+    }
     let message: HostMessage = parse(&headers, body)?;
     let mut errors = Vec::new();
     let mut reject = |path: &str, code, message: &str| {
