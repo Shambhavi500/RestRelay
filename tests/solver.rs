@@ -561,3 +561,35 @@ fn v03_each_predicate_blocks_the_reset_but_not_the_pavement() {
         );
     }
 }
+
+#[test]
+fn v04_reliance_respects_the_budget() {
+    let mut snapshot = approved();
+    // Bakery now also covers the return, so Tailor has a real replacement.
+    let bakery = offer(&mut snapshot, "B");
+    (bakery.end, bakery.expires) = (Some(m("12:00")), Some(m("12:00")));
+    let tailor = offer(&mut snapshot, "T");
+    tailor.start = Some(m("09:50"));
+    let plan = solve(&snapshot, &trip()).unwrap();
+    assert_eq!((plan.status, plan.total), (Status::Fits, Some(mm(480))));
+    assert!(plan.depends_on.is_empty());
+    // Without Bakery both legs need Tailor: 520 m, no longer affordable.
+    let tight = solve(
+        &snapshot,
+        &Trip {
+            budget: Some(mm(519)),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert_eq!(tight.depends_on, ["B"]);
+    let enough = solve(
+        &snapshot,
+        &Trip {
+            budget: Some(mm(520)),
+            ..trip()
+        },
+    )
+    .unwrap();
+    assert!(enough.depends_on.is_empty());
+}
