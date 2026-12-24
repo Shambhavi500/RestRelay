@@ -62,3 +62,20 @@ test("shows linked errors, keeps input and never turns bad input into no limit",
   await page.getByRole("button", { name: "Check both walks" }).click();
   await expect(alert).toContainText("Enter a whole number of metres");
 });
+
+test("U03 goes stale offline and recovers", async ({ page, demo, context }) => {
+  await page.goto(demo.origin);
+  await page.getByRole("button", { name: "Try 10:30–10:45" }).click();
+  await expectVerdict(page, FITS);
+  await context.setOffline(true);
+  await expect(page.getByText("These seats haven’t been rechecked.")).toBeVisible();
+  await expect(verdict(page)).toContainText("Previous answer:");
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(verdict(page)).toBeFocused();
+  await expect(verdict(page)).toContainText("Previous answer:");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText("This answer is out of date.")).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  await context.setOffline(false);
+  await expectVerdict(page, FITS);
+});
