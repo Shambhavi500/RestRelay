@@ -103,6 +103,11 @@ Browser tests need `cargo build`, a web build, and `npx playwright install chrom
 - The plan response adds `labels`, `notes` and `direct_m` to the documented fields.
 - The three `src/domain` request, review and solver concerns are separate files, and evaluation notes are tracked in `fixtures/` because they are synthetic.
 
+## Team
+
+- Shambhavi Patil
+- Sanskar Tiwari
+
 ## Credits
 
-Built with Claude Code during the event. [IBM Plex Sans](https://github.com/IBM/plex) is bundled under the SIL Open Font License. The visual system follows `design.md`; RestRelay isn't affiliated with IBM. Team names and roles, and the video link: to be added by the team.
+Built with Claude Code during the event. [IBM Plex Sans](https://github.com/IBM/plex) is bundled under the SIL Open Font License. The visual system follows `design.md`; RestRelay isn't affiliated with IBM. The demo video link will be added here.
