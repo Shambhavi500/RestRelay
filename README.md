@@ -212,3 +212,19 @@ Planning, places to sit, printing, reading aloud and text size all work there. *
 
 Where we left the original plan, and why: [docs/decisions.md](docs/decisions.md).
 
+## Tests
+
+```sh
+cargo test --locked --all-targets
+npm --prefix web run test
+npm --prefix web run test:e2e
+```
+
+| Suite | Tests | Covers |
+|---|---|---|
+| Rust | 59 | The solver, a 400-case property check, review rules, storage, privacy, message reading |
+| Components | 7 | Late, failed and repeated answers, and a site with no coordinator |
+| Browser | 33 | Every flow, keyboard use, print, offline, and layouts from 320 to 1440 px at normal and largest text |
+
+Browser tests need `cargo build`, a web build and `npx playwright install chromium` inside `web/`. They also run automated accessibility checks. Nobody has tested with a screen reader yet.
+
