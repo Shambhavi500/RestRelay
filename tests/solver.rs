@@ -495,3 +495,35 @@ fn v01_fixture_import_rejects_bad_graphs() {
 }
 
 // ---------------------------------------------------------------- V02-V05
+
+#[test]
+fn v02_input_order_does_not_matter() {
+    let mut value: Value = serde_json::from_str(PHARMACY_JSON).unwrap();
+    // Make both detours the same length so only the path ID can decide.
+    for edge in value["edges"].as_array_mut().unwrap() {
+        let direct = !["B", "T"].contains(&edge[0].as_str().unwrap())
+            && !["B", "T"].contains(&edge[1].as_str().unwrap());
+        edge[2] = json!(if direct { 220 } else { 120 });
+    }
+    let plan_for = |value: &Value| {
+        let mut snapshot = Fixture::parse(&value.to_string()).unwrap().snapshot();
+        for offer in &mut snapshot.offers {
+            offer.state = OfferState::Approved;
+            offer.permission = Some(true);
+            (offer.start, offer.end, offer.expires) =
+                (Some(m("09:50")), Some(m("12:00")), Some(m("12:00")));
+        }
+        solve(&snapshot, &trip()).unwrap()
+    };
+    let first = plan_for(&value);
+    for key in ["offers", "edges"] {
+        value[key].as_array_mut().unwrap().reverse();
+    }
+    for key in ["out", "back"] {
+        value["paths"][key].as_array_mut().unwrap().reverse();
+    }
+    let second = plan_for(&value);
+    assert_eq!(shape(&first), shape(&second));
+    assert_eq!(first.reason, second.reason);
+    assert_eq!(first.out.unwrap().path.id, "G>B>P");
+}
