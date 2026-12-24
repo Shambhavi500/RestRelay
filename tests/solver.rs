@@ -404,3 +404,26 @@ fn s19_a_waypoint_alone_never_resets_the_gap() {
     assert_eq!(score.largest.length, mm(240));
     assert!(score.used.is_empty());
 }
+
+#[test]
+fn s20_exact_offer_coverage() {
+    let mut snapshot = approved();
+    let tailor = offer(&mut snapshot, "T");
+    (tailor.start, tailor.end) = (Some(m("11:30")), Some(m("11:45")));
+    tailor.expires = Some(m("11:45"));
+    assert_eq!(solve(&snapshot, &trip()).unwrap().status, Status::Fits);
+    offer(&mut snapshot, "T").expires = Some(m("11:44"));
+    assert_eq!(solve(&snapshot, &trip()).unwrap().status, Status::OverGap);
+}
+
+// ---------------------------------------------------------------- V01
+
+fn request(change: impl FnOnce(&mut Value)) -> Result<PlanRequest, serde_json::Error> {
+    let mut body = json!({
+        "graph_id": "pharmacy", "date": "2026-12-24",
+        "trip": {"from": "G", "to": "P", "out": ["10:00", "10:15"], "back": ["11:30", "11:45"],
+                 "max_gap_m": 140, "budget_m": null, "avoid_stairs": true, "skip_stops": []}
+    });
+    change(&mut body);
+    serde_json::from_value(body)
+}
