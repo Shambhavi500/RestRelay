@@ -811,3 +811,16 @@ mark {
     transition: background-color 70ms ease-out;
   }
 }
+
+/* Keeps the footer at the bottom of short pages. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+main {
+  flex: 1;
+}
+main > * {
+  width: 100%;
+}
