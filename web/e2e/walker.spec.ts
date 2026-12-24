@@ -39,3 +39,26 @@ test("skips a place, explains it and undoes it", async ({ page, demo }) => {
   await page.getByRole("button", { name: "Use this place again Bakery" }).click();
   await expectVerdict(page, WARNING);
 });
+
+test("shows linked errors, keeps input and never turns bad input into no limit", async ({
+  page,
+  demo,
+}) => {
+  await page.goto(demo.origin);
+  await expectVerdict(page, WARNING);
+  await page.getByLabel("Total walking limit (optional)").fill("0");
+  await page.getByLabel("From walk home").fill("10:05");
+  await page.keyboard.press("Enter");
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeFocused();
+  await expect(alert).toContainText("Start your return at or after 10:15 am.");
+  await accessible(page);
+  await alert.getByRole("link", { name: /whole number of metres/ }).click();
+  await expect(page.getByLabel("Total walking limit (optional)")).toBeFocused();
+  await expect(page.getByLabel("Total walking limit (optional)")).toHaveValue("0");
+  await expect(verdict(page)).toContainText("Previous answer:");
+  await page.getByLabel("Total walking limit (optional)").fill("lots");
+  await page.getByLabel("From walk home").fill("11:30");
+  await page.getByRole("button", { name: "Check both walks" }).click();
+  await expect(alert).toContainText("Enter a whole number of metres");
+});
