@@ -563,3 +563,85 @@ async fn a05_state_matrix_and_no_reused_consent() {
         200
     );
 }
+
+#[tokio::test]
+async fn a06_bad_evidence_never_activates() {
+    let demo = Demo::new();
+    let login = demo.sign_in().await;
+    let epoch = demo.offers(&login).await["epoch"].clone();
+    let before = demo.fingerprint();
+    type Change = fn(&mut Value);
+    let cases: Vec<(Change, u16, &str)> = vec![
+        (|b| b["graph_id"] = json!("other"), 404, ""),
+        (|b| b["stop_id"] = json!("X"), 404, ""),
+        (
+            |b| b["terms"]["date"] = json!("2026-12-25"),
+            422,
+            "terms.date",
+        ),
+        (
+            |b| b["evidence_ref"] = json!("made-up"),
+            422,
+            "evidence_ref",
+        ),
+        (
+            |b| b["evidence_ref"] = json!("sim-bakery-seed"),
+            422,
+            "evidence_ref",
+        ),
+        (
+            |b| b["consent_ref"] = json!("sim-tailor-terms-01"),
+            422,
+            "consent_ref",
+        ),
+        (|b| b["consent_ref"] = json!(" "), 422, "consent_ref"),
+        (
+            |b| b["terms"]["purchase"] = json!(true),
+            422,
+            "terms.purchase",
+        ),
+        (
+            |b| b["terms"]["purchase"] = Value::Null,
+            422,
+            "terms.purchase",
+        ),
+        (
+            |b| b["terms"]["permission"] = Value::Null,
+            422,
+            "terms.permission",
+        ),
+        (
+            |b| b["terms"]["expires"] = Value::Null,
+            422,
+            "terms.expires",
+        ),
+        (
+            |b| b["terms"]["expires"] = json!("10:59"),
+            422,
+            "terms.expires",
+        ),
+        (
+            |b| b["terms"]["expires"] = json!("13:00"),
+            422,
+            "terms.expires",
+        ),
+        (|b| b["terms"]["end"] = json!("17:00"), 422, "terms.start"),
+        (|b| b["terms"] = Value::Null, 422, "terms"),
+        (|b| b["reviewer_id"] = json!("me"), 422, ""),
+    ];
+    for (change, status, path) in cases {
+        let mut body = approval(&epoch, 1);
+        change(&mut body);
+        let reply = demo.post("/review", &login, &body).await;
+        assert_eq!(reply.status.as_u16(), status, "{body} {}", reply.text);
+        if !path.is_empty() {
+            assert_eq!(reply.body["error"]["fields"][0]["path"], path);
+        }
+    }
+    assert_eq!(demo.fingerprint(), before);
+}
+
+fn note(text: &str) -> Value {
+    json!({"graph_id": "pharmacy", "stop_id": "T", "date": "2026-12-24",
+           "zone": "Asia/Kolkata", "note": text})
+}
