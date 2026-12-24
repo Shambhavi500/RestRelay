@@ -1,0 +1,76 @@
+@media print {
+  .top-nav,
+  .skip-link,
+  .footer,
+  .trip-form,
+  .no-print,
+  .disclosure svg,
+  .coordinator,
+  .jump,
+  .intro p {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+  /* Spacing is in rem, so this tightens the page to one sheet. */
+  html {
+    font-size: 12px;
+  }
+  body {
+    font-size: 11pt;
+  }
+  h1 {
+    font-size: 20pt;
+  }
+  h2 {
+    font-size: 16pt;
+  }
+  h3 {
+    font-size: 13pt;
+  }
+  #root {
+    display: block;
+  }
+  main,
+  .planner,
+  .intro {
+    display: block;
+    padding: 0;
+    margin: 0;
+  }
+  .intro {
+    margin-bottom: 1.5rem;
+  }
+  .hint,
+  dt {
+    font-size: 10pt;
+  }
+  .simulation {
+    background: none;
+    border: 0;
+  }
+  /* Seat details are always printed, open or not. */
+  .stop-body[hidden] {
+    display: block !important;
+  }
+  .stop,
+  .stretch,
+  .verdict,
+  .notice {
+    break-inside: avoid;
+  }
+  .disclosure {
+    min-height: 0;
+  }
+  .result,
+  .result * {
+    color: #000 !important;
+  }
+  .bar,
+  .bar span,
+  .seat-mark,
+  .status-icon {
+    print-color-adjust: exact;
+  }
+}
