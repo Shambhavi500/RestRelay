@@ -593,3 +593,77 @@ fn v04_reliance_respects_the_budget() {
     .unwrap();
     assert!(enough.depends_on.is_empty());
 }
+
+#[test]
+fn v05_consecutive_seats_keep_order_and_the_last_edge() {
+    let mut snapshot = approved();
+    for offer in &mut snapshot.offers {
+        (offer.start, offer.end, offer.expires) =
+            (Some(m("09:50")), Some(m("12:00")), Some(m("12:00")));
+    }
+    let link = Edge {
+        from: "B".into(),
+        to: "T".into(),
+        length: mm(50),
+        status: EdgeStatus::Checked,
+        stairs: false,
+    };
+    snapshot
+        .topology
+        .edges
+        .insert(("B".into(), "T".into()), link);
+    edge(&mut snapshot, "T", "P").length = mm(300);
+    let path = Path::new(["G", "B", "T", "P"].map(String::from).to_vec());
+    let trip = trip();
+    let score = score_path(&path, &trip.out, &snapshot, &trip).unwrap();
+    let lengths: Vec<u64> = score.stretches.iter().map(|s| s.length.metres()).collect();
+    assert_eq!(lengths, [110, 50, 300]);
+    assert_eq!(
+        (score.largest.from.as_str(), score.largest.to.as_str()),
+        ("T", "P")
+    );
+}
+
+// ---------------------------------------------------------------- properties
+
+/// Independent brute force: is there any pair within both limits?
+fn any_fit(snapshot: &Snapshot, trip: &Trip) -> bool {
+    let options = |paths: &[Path], leg: &Window| -> Vec<(u64, u64)> {
+        paths
+            .iter()
+            .filter_map(|path| {
+                let (mut total, mut run, mut worst) = (0, 0, 0);
+                for pair in path.nodes.windows(2) {
+                    let edge = &snapshot.topology.edges[&(pair[0].clone(), pair[1].clone())];
+                    if edge.status != EdgeStatus::Checked || (edge.stairs && trip.avoid_stairs) {
+                        return None;
+                    }
+                    total += edge.length.0;
+                    run += edge.length.0;
+                    worst = worst.max(run);
+                    let seat = !trip.skip.contains(&pair[1])
+                        && snapshot.offers.iter().any(|o| {
+                            o.stop == pair[1]
+                                && o.state == OfferState::Approved
+                                && o.start.unwrap() <= leg.start
+                                && leg.end <= o.end.unwrap()
+                                && leg.end <= o.expires.unwrap()
+                        });
+                    if seat {
+                        run = 0;
+                    }
+                }
+                Some((total, worst))
+            })
+            .collect()
+    };
+    let backs = options(&snapshot.topology.back, &trip.back);
+    options(&snapshot.topology.out, &trip.out)
+        .iter()
+        .any(|out| {
+            backs.iter().any(|back| {
+                out.1.max(back.1) <= trip.max_gap.0
+                    && trip.budget.is_none_or(|budget| out.0 + back.0 <= budget.0)
+            })
+        })
+}
